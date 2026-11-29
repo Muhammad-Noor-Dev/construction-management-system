@@ -379,166 +379,168 @@ td { font-size: 14px; }
   .report-table-wrap { padding: 0 15px 17px; }
 }
 
-/* Final accessibility correction: larger typography and always-visible report controls. */
-:root { --accessibility-font-scale: 1.5; }
-body, #root { font-size: 18px; }
-.page, .dashboard, .main-content { font-size: 18px; }
-.page p, .dashboard p, .panel p, .muted { font-size: 19px !important; line-height: 1.55; }
-.eyebrow, .nav-title, .sidebar .nav-label, .sidebar small { font-size: 15px !important; }
-.nav-item, .nav-link, .sidebar button { font-size: 18px !important; min-height: 48px; }
-.topbar h1 { font-size: 27px !important; }
-.page-head h2, .welcome h2 { font-size: 36px !important; line-height: 1.2; }
-.panel h3 { font-size: 25px !important; line-height: 1.3; }
-.panel h4 { font-size: 22px !important; }
-button, .primary, .secondary, .text-btn, .tab { font-size: 18px !important; }
-input, select, textarea { font-size: 18px !important; min-height: 48px; }
-label, .form-label { font-size: 18px !important; }
-table, td { font-size: 18px !important; }
-th { font-size: 16px !important; }
-.stat-card span { font-size: 18px !important; }
-.stat-card strong { font-size: 34px !important; }
-.stat-card small { font-size: 16px !important; }
-.quick-grid button span, .project-main b, .dashboard-alert b,
-.approval-main b, .activity-row, .pending-material-banner b { font-size: 18px !important; }
-.quick-grid button, .dashboard-alert, .approval-row { line-height: 1.5; }
-.loading, .empty, .dashboard-empty { font-size: 18px !important; line-height: 1.55; }
-.count-pill { font-size: 16px !important; padding: 8px 13px; }
-.badge, .status-badge, .pill { font-size: 15px !important; }
-
-/* Keep dashboard spacing comfortable after increasing type size. */
-.dashboard.dashboard-v2 { gap: 30px; }
-.dashboard-v2 .stats-grid { gap: 22px; }
-.dashboard-v2 .dashboard-grid-v2 { gap: 24px; }
-.dashboard-v2 .panel-head { padding: 27px 29px 22px; }
-.dashboard-v2 .quick-grid-v2 { gap: 16px; padding: 24px 28px 28px; }
-.dashboard-v2 .quick-grid-v2 button { min-height: 82px; padding: 17px 19px; }
-.dashboard-v2 .dashboard-alert-list { padding: 14px 26px 24px; }
-.dashboard-v2 .dashboard-alert { padding: 17px 18px; gap: 16px; }
-.dashboard-v2 .approval-list { padding: 0 27px 26px; }
-.dashboard-v2 .approval-row { padding: 22px 0; gap: 20px; }
-.dashboard-v2 .welcome-v2 { padding: 32px 35px; }
-.dashboard-v2 .pending-material-banner { padding: 23px 28px; }
-
-/* Low-stock alert area is deliberately red-tinted to communicate urgency. */
-.dashboard-low-stock-panel {
-  background: #fff1f0 !important;
-  border: 2px solid #e6a09b !important;
-  box-shadow: 0 3px 14px rgba(180, 35, 24, .10) !important;
+/* Audit log detail modal: consistent white card and readable two-column layout */
+.audit-data-backdrop {
+  z-index: 60;
+  padding: 24px;
+  background: rgba(17, 24, 39, 0.58);
+  backdrop-filter: blur(3px);
 }
-.dashboard-low-stock-panel .panel-head {
-  background: #fee4e2 !important;
-  border-bottom: 1px solid #efb4af !important;
+.audit-data-modal {
+  width: min(920px, calc(100vw - 48px));
+  max-height: min(88vh, 900px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  color: #263241;
+  background: #ffffff;
+  border: 1px solid #e5e9ef;
+  border-radius: 18px;
+  box-shadow: 0 28px 90px rgba(15, 23, 42, 0.28);
 }
-.dashboard-low-stock-panel .eyebrow,
-.dashboard-low-stock-panel h3 { color: #9f211b !important; }
-.dashboard-low-stock-panel .dashboard-alert {
-  background: #fffafa !important;
-  border: 1px solid #f0c1bd !important;
-  border-radius: 12px;
-  padding: 16px 18px !important;
+.audit-data-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 25px 30px 21px;
+  background: #ffffff;
+  border-bottom: 1px solid #e9edf2;
 }
-.dashboard-low-stock-panel .dashboard-alert svg { color: #b42318 !important; }
-.dashboard-low-stock-panel .dashboard-alert b { color: #8f1d18 !important; }
-.dashboard-low-stock-panel .dashboard-alert span { color: #7f3330 !important; }
-.dashboard-low-stock-panel .dashboard-empty {
-  background: #fffafa;
+.audit-data-head h3 {
+  margin: 7px 0 5px;
+  color: #202b38;
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 22px;
+  line-height: 1.25;
+}
+.audit-data-head p {
+  margin: 0;
+  color: #748091;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.audit-data-head .icon-btn {
+  flex: 0 0 36px;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  color: #667384;
+  background: #f5f7fa;
+  border: 1px solid #e7ebf0;
   border-radius: 10px;
-  margin: 12px 20px 20px;
-  padding: 18px !important;
 }
-
-/* Prominent, visible graph-type controls. These rules intentionally override older tabs/buttons. */
-.reports-page .report-content-heading {
-  display: flex !important;
-  flex-direction: column !important;
-  align-items: stretch !important;
-  gap: 20px !important;
-  padding: 27px 29px 23px !important;
+.audit-data-content {
+  min-height: 0;
+  overflow-y: auto;
+  padding: 24px 30px 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  background: #f7f9fc;
 }
-.reports-page .report-chart-toolbar {
-  display: flex !important;
-  visibility: visible !important;
-  opacity: 1 !important;
-  width: 100% !important;
-  flex-direction: column !important;
-  align-items: stretch !important;
-  justify-content: flex-start !important;
-  gap: 12px !important;
+.audit-data-summary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  padding: 17px;
+  background: #ffffff;
+  border: 1px solid #e5eaf0;
+  border-radius: 13px;
 }
-.reports-page .report-view-buttons {
-  display: flex !important;
-  visibility: visible !important;
-  opacity: 1 !important;
-  flex-wrap: wrap !important;
-  gap: 10px !important;
-  padding: 9px !important;
-  width: 100% !important;
-  border: 2px solid #cbd5e1 !important;
-  border-radius: 14px !important;
-  background: #f1f5f9 !important;
+.audit-data-summary > div,
+.audit-data-item {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 7px;
+  padding: 13px 15px;
+  background: #f8fafc;
+  border: 1px solid #edf0f4;
+  border-radius: 10px;
 }
-.reports-page .report-view-btn {
-  display: inline-flex !important;
-  visibility: visible !important;
-  opacity: 1 !important;
-  flex: 1 1 150px !important;
-  align-items: center !important;
-  justify-content: center !important;
-  min-height: 54px !important;
-  padding: 12px 18px !important;
-  border: 2px solid #b9c5d4 !important;
-  border-radius: 11px !important;
-  background: #fff !important;
-  color: #263548 !important;
-  font-size: 18px !important;
-  font-weight: 750 !important;
-  cursor: pointer !important;
+.audit-data-summary span,
+.audit-data-item > span {
+  color: #788596;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.35;
+  letter-spacing: .35px;
+  text-transform: uppercase;
 }
-.reports-page .report-view-btn.active {
-  background: #174ea6 !important;
-  color: #fff !important;
-  border-color: #174ea6 !important;
-  box-shadow: 0 2px 6px rgba(23, 78, 166, .25) !important;
+.audit-data-summary strong,
+.audit-data-item > strong {
+  max-width: 100%;
+  color: #263241;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
-.reports-page .report-view-btn:disabled {
-  background: #e2e8f0 !important;
-  color: #64748b !important;
-  border-color: #cbd5e1 !important;
-  opacity: .7 !important;
-  cursor: not-allowed !important;
+.audit-data-section {
+  min-width: 0;
+  padding: 18px;
+  background: #ffffff;
+  border: 1px solid #e5eaf0;
+  border-radius: 13px;
 }
-.reports-page .report-metric-control { font-size: 16px !important; }
-.reports-page .report-metric-control span { font-size: 16px !important; }
-.reports-page .report-metric-control select { min-height: 50px; font-size: 18px !important; }
-.reports-page .report-chart-area { padding: 28px 30px 26px; }
-.reports-page .report-chart-note { font-size: 16px !important; }
-.reports-page .report-bar-label, .reports-page .report-bar-value { font-size: 16px !important; }
-.reports-page .report-bar-track { height: 22px; }
-.reports-page .report-line-labels span, .reports-page .report-line-values span { font-size: 14px !important; }
-.reports-page .report-pie-legend-item { font-size: 16px !important; }
-.reports-page .report-pie-legend-item small { font-size: 14px !important; }
-
-@media (max-width: 900px) {
-  .dashboard.dashboard-v2 { gap: 23px; }
-  .reports-page .report-content-heading { padding: 22px 20px 19px !important; }
+.audit-data-section h4 {
+  margin: 0 0 14px;
+  color: #2d3948;
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+}
+.audit-data-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.audit-data-item {
+  min-height: 74px;
+  padding: 12px 14px;
+}
+.audit-data-item > strong pre {
+  max-width: 100%;
+  margin: 0;
+  color: #344154;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.audit-data-empty {
+  margin: 0;
+  padding: 14px;
+  color: #7b8795;
+  background: #f8fafc;
+  border: 1px dashed #dce3eb;
+  border-radius: 9px;
+  font-size: 13px;
+}
+.audit-data-footer {
+  display: flex;
+  justify-content: flex-end;
+  padding: 15px 30px;
+  background: #ffffff;
+  border-top: 1px solid #e9edf2;
+}
+.audit-data-footer .secondary {
+  min-width: 92px;
 }
 @media (max-width: 640px) {
-  body, #root { font-size: 16px; }
-  .page, .dashboard { font-size: 16px; }
-  .page p, .dashboard p, .panel p, .muted { font-size: 17px !important; }
-  .page-head h2, .welcome h2 { font-size: 30px !important; }
-  .panel h3 { font-size: 22px !important; }
-  button, .primary, .secondary, .text-btn, .tab,
-  input, select, textarea, label { font-size: 16px !important; }
-  table, td { font-size: 16px !important; }
-  th { font-size: 14px !important; }
-  .dashboard.dashboard-v2 { gap: 19px; }
-  .dashboard-v2 .panel-head { padding: 20px 18px 17px; }
-  .dashboard-v2 .quick-grid-v2 { padding: 17px 18px 20px; gap: 12px; }
-  .dashboard-v2 .dashboard-alert-list { padding: 12px 15px 18px; }
-  .dashboard-v2 .approval-list { padding: 0 18px 20px; }
-  .dashboard-v2 .welcome-v2 { padding: 23px 20px; }
-  .reports-page .report-view-btn { flex: 1 1 calc(50% - 10px) !important; min-width: 0; }
-  .reports-page .report-content-heading { padding: 18px 15px 16px !important; }
-  .reports-page .report-chart-area { padding: 18px 15px; }
+  .audit-data-backdrop { padding: 12px; }
+  .audit-data-modal { width: calc(100vw - 24px); max-height: 92vh; border-radius: 14px; }
+  .audit-data-head { padding: 19px 18px 16px; }
+  .audit-data-content { padding: 16px 14px 20px; gap: 14px; }
+  .audit-data-summary { padding: 11px; gap: 8px; }
+  .audit-data-summary > div { padding: 10px; }
+  .audit-data-section { padding: 14px; }
+  .audit-data-grid { grid-template-columns: 1fr; }
+  .audit-data-footer { padding: 12px 18px; }
 }
