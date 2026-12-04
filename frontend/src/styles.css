@@ -544,3 +544,244 @@ td { font-size: 14px; }
   .audit-data-grid { grid-template-columns: 1fr; }
   .audit-data-footer { padding: 12px 18px; }
 }
+
+/* Usability refinements: stable card actions, responsive financial summaries and independent text sizing. */
+.biz-card { min-width:0; }
+.biz-card-body { min-width:0; flex:1 1 180px; padding-bottom:2px; }
+.biz-card-title { min-width:0; align-items:flex-start; }
+.biz-card-title h4 { min-width:0; overflow-wrap:anywhere; line-height:1.35; }
+.biz-card-body p { line-height:1.45; overflow-wrap:anywhere; }
+.biz-card-actions { position:static; flex:0 1 auto; min-width:0; max-width:100%; margin:8px 0 0 auto; display:flex; align-items:center; justify-content:flex-end; flex-wrap:wrap; gap:7px; }
+.biz-card-actions > * { max-width:100%; }
+.biz-card-actions select { min-width:112px; max-width:100%; height:34px; padding:0 25px 0 9px; border:1px solid var(--line); border-radius:8px; background:#fff; color:#4d5865; font-size:12px; }
+.biz-list .biz-card { align-items:center; flex-wrap:wrap; padding:14px 16px; }
+.biz-list .biz-card-actions { margin:0 0 0 auto; }
+.project-layout { min-width:0; }
+.project-layout > main, .project-sidebar, .biz-section, .project-finance-overview { min-width:0; }
+.project-finance-heading { align-items:flex-start; flex-wrap:wrap; }
+.project-finance-heading > strong { max-width:100%; white-space:normal; text-align:right; overflow-wrap:anywhere; }
+.project-finance-foot { align-items:flex-start; }
+.project-finance-foot > span { min-width:0; flex:1 1 230px; flex-wrap:wrap; line-height:1.5; }
+.project-finance-foot b { overflow-wrap:anywhere; }
+.finance-strip { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.finance-strip > * { min-width:0; }
+.money-card > div { align-items:flex-start; gap:12px; }
+.money-card > div span { min-width:0; overflow-wrap:anywhere; }
+.money-card > div b { min-width:0; text-align:right; overflow-wrap:anywhere; }
+.audit-data-backdrop { overscroll-behavior:contain; }
+.audit-data-modal { overscroll-behavior:contain; }
+.audit-data-content { overscroll-behavior:contain; -webkit-overflow-scrolling:touch; scrollbar-gutter:stable; }
+
+/* Font controls affect text only; layout dimensions and spacing remain unchanged. */
+:root { --cms-font-scale:1.35; }
+.topbar h1 { font-size:calc(22px * var(--cms-font-scale)); }
+.eyebrow,.nav-title,.user-meta span,.stat-card small,.project-main span,.project-main b,.progress b,.biz-meta span,.status-pill,.biz-stat small,.biz-stat span,.money-card small,.money-card > div,.project-finance-foot span,.project-finance-overview p,.audit-data-summary span,.audit-data-item > span { font-size:calc(10px * var(--cms-font-scale)); }
+.nav-item,.user-meta b,.search input,.muted,.result-count,.text-btn,.table-wrap table,.list-row b,.list-row > strong,.biz-card-body p,.biz-card-title h4,.biz-stat strong,.completion-side p,.completion-block > span,.money-card h4,.project-finance-heading h4,.project-finance-heading strong,.project-finance-foot b,.audit-data-head p,.audit-data-summary strong,.audit-data-item > strong,.audit-data-section h4,.audit-data-empty { font-size:calc(1em * var(--cms-font-scale)); }
+.primary,.secondary,.small-btn,.audit-view-data,.biz-field,.biz-field input,.biz-field textarea,.biz-field select,.payroll-generate-controls label,.payroll-generate-controls input,.payroll-generate-controls select,.payroll-period-card,.payroll-process-note p { font-size:calc(1em * var(--cms-font-scale)); }
+@media(max-width:780px){.top-actions{gap:6px}.biz-list .biz-card-actions{width:100%;margin:8px 0 0;justify-content:flex-start}.finance-strip{grid-template-columns:1fr 1fr}}
+@media(max-width:520px){.topbar{padding:0 10px}.top-actions{gap:4px}.project-finance-foot > span{flex-basis:100%}.finance-strip{grid-template-columns:1fr}}
+/* Remaining frequently used labels and controls follow the same user-selected text scale. */
+.dashboard .welcome h2,.page-head h2,.biz-head h2,.biz-hero h3,.panel h3,.section-head h3,.completion-side h3,.login-card h2 { font-size:calc(1em * var(--cms-font-scale)); }
+.stat-card span,.stat-card strong,.list-row span,.biz-card-actions button,.biz-card-actions select,.table-wrap th,.table-wrap td,.biz-table th,.biz-table td,.form-grid label,.form-grid input,.form-grid select,.form-grid textarea,.modal-head h3,.modal-actions button,.audit-event p,.audit-event-meta span,.audit-event-top strong,.audit-event-top time,.account-callout,.payroll-period-card b,.payroll-period-card small { font-size:calc(1em * var(--cms-font-scale)); }
+
+/* Stable card composition: content and actions occupy separate rows at every width. */
+.biz-card {
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr);
+  grid-template-areas: "icon body" "actions actions";
+  align-content: start;
+  align-items: start;
+  gap: 12px 14px;
+  min-height: 0;
+  padding: 18px;
+}
+.biz-card-icon { grid-area: icon; }
+.biz-card-body { grid-area: body; width: 100%; min-width: 0; }
+.biz-card-title { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.biz-card-title h4 { flex: 1 1 auto; min-width: 0; margin: 1px 0; overflow-wrap: anywhere; line-height: 1.35; }
+.biz-card-title svg { flex: 0 0 auto; }
+.biz-card-body p { margin: 7px 0 0; line-height: 1.5; overflow-wrap: anywhere; }
+.biz-card .biz-meta { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 11px; }
+.biz-card .biz-meta span { max-width: 100%; white-space: normal; overflow-wrap: anywhere; line-height: 1.35; }
+.biz-card-actions {
+  grid-area: actions;
+  position: static;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  margin: 2px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid #edf0f3;
+}
+.biz-card-actions > * { min-width: 0; max-width: 100%; }
+.biz-card-actions .small-btn { white-space: normal; }
+.biz-card-actions select { flex: 0 1 170px; min-width: 130px; max-width: 100%; }
+.biz-list .biz-card { display: grid; grid-template-columns: 42px minmax(0,1fr); grid-template-areas: "icon body" "actions actions"; align-items: start; padding: 15px 18px; }
+.biz-list .biz-card-actions { width: 100%; margin: 2px 0 0; justify-content: flex-start; }
+@media(max-width:520px) {
+  .biz-card { padding: 15px; gap: 10px 11px; }
+  .biz-card-actions { justify-content: flex-start; }
+  .biz-card-actions select { flex: 1 1 100%; width: 100%; }
+}
+/* Audit details own the scroll area; neither the document nor the workspace behind it moves. */
+.audit-data-backdrop {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  z-index: 1000;
+}
+.audit-data-modal { flex: 0 0 auto; max-height: calc(100dvh - 48px); min-height: 0; overscroll-behavior: contain; }
+.audit-data-content {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-gutter: stable;
+}
+@media(max-width:640px) { .audit-data-modal { max-height: calc(100dvh - 24px); } }
+
+
+/* Final compactness and responsive consistency pass (Dec 2026). */
+:root { --cms-font-scale: 1.18; }
+/* Keep page headings readable without letting large text distort cards and dialogs. */
+.topbar h1 { font-size: clamp(19px, 1.35vw, 22px); line-height: 1.25; }
+.dashboard .welcome h2, .page-head h2, .biz-head h2 { font-size: clamp(22px, 2vw, 27px); line-height: 1.25; }
+.biz-hero h3 { font-size: clamp(20px, 2vw, 24px); }
+.panel h3, .section-head h3 { font-size: 18px; }
+/* Card grid: compact, equal-height cards with the divider/action row aligned. */
+.biz-grid { grid-auto-rows: 1fr; align-items: stretch; gap: 13px; }
+.biz-grid .biz-card {
+  height: 100%; min-height: 0; box-sizing: border-box;
+  grid-template-rows: minmax(92px, 1fr) auto;
+  gap: 8px 12px; padding: 14px 15px;
+  border-radius: 13px;
+}
+.biz-grid .biz-card-body { min-height: 92px; display: flex; flex-direction: column; }
+.biz-grid .biz-card-title { align-items: flex-start; gap: 6px; }
+.biz-grid .biz-card-title h4 { font-size: 14px; line-height: 1.3; }
+.biz-grid .biz-card-body p { font-size: 12px; line-height: 1.4; margin: 5px 0 0; }
+.biz-grid .biz-card .biz-meta { gap: 5px; margin-top: auto; padding-top: 8px; }
+.biz-grid .biz-card .biz-meta span { font-size: 10px; line-height: 1.25; padding: 4px 6px; }
+.biz-grid .biz-card-actions {
+  min-height: 38px; box-sizing: border-box; align-content: center;
+  gap: 6px; padding-top: 9px; margin-top: 0;
+  border-top: 1px solid #e9edf2;
+}
+.biz-grid .biz-card-actions .small-btn,
+.biz-grid .biz-card-actions button { min-height: 32px; height: auto; padding: 6px 9px; font-size: 11px; line-height: 1.25; }
+.biz-grid .biz-card-actions select { height: 32px; min-width: 0; flex: 0 1 150px; font-size: 11px; }
+.biz-list .biz-card { height: auto; grid-template-rows: auto auto; }
+.biz-list .biz-card-body { min-height: 0; }
+/* Administration account cards: tighter content and evenly aligned controls. */
+.biz-grid .biz-card-actions:has(button:nth-child(2)) { display: flex; flex-wrap: wrap; }
+.biz-grid .biz-card-actions:has(button:nth-child(2)) > button { flex: 1 1 112px; }
+.account-callout { font-size: 13px; line-height: 1.5; padding: 12px 14px; margin: 12px 0 16px; }
+/* Keep View data visible and compact regardless of surrounding table typography. */
+.audit-view-data { display: inline-flex; align-items: center; justify-content: center; min-height: 30px; padding: 5px 9px; margin: 3px 2px; font-size: 12px !important; line-height: 1.2; white-space: nowrap; }
+.audit-data-backdrop { position: fixed; inset: 0; overflow: hidden; padding: 16px; box-sizing: border-box; }
+.audit-data-modal { width: min(760px, 100%); max-height: min(88dvh, 820px); min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+.audit-data-head, .audit-data-footer { flex: 0 0 auto; }
+.audit-data-content { min-height: 0; flex: 1 1 auto; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; }
+.audit-data-head h3 { font-size: 19px; line-height: 1.25; }
+.audit-data-head p { font-size: 12px; line-height: 1.4; }
+.audit-data-summary strong, .audit-data-item > strong { overflow-wrap: anywhere; word-break: break-word; }
+@media (max-width: 760px) {
+  .biz-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); }
+  .biz-grid .biz-card { padding: 12px; }
+  .biz-grid .biz-card-body { min-height: 86px; }
+  .audit-data-backdrop { padding: 10px; }
+  .audit-data-modal { max-height: 92dvh; }
+}
+@media (max-width: 520px) {
+  .biz-grid { grid-template-columns: 1fr; }
+  .biz-grid .biz-card { grid-template-columns: 34px minmax(0,1fr); }
+  .biz-grid .biz-card-icon { width: 34px; height: 34px; }
+  .biz-grid .biz-card-actions { flex-wrap: wrap; }
+  .biz-grid .biz-card-actions > * { max-width: 100%; }
+  .audit-data-summary { grid-template-columns: 1fr; }
+}
+
+/* Project detail: keep the main workspace and live-control sidebar in separate tracks. */
+.project-layout {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) minmax(270px, 310px) !important;
+  align-items: start;
+  gap: 18px;
+  width: 100%;
+  max-width: 100%;
+}
+.project-layout > main {
+  display: block;
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+}
+.project-layout > main > * {
+  min-width: 0;
+  max-width: 100%;
+}
+.project-sidebar {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  position: relative;
+  z-index: 1;
+}
+.project-layout .biz-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+}
+.project-layout .biz-stat {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+}
+.project-layout .biz-stat strong {
+  max-width: 100%;
+  font-size: clamp(17px, 1.35vw, 21px);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+.project-layout .biz-stat span,
+.project-layout .biz-stat small {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  line-height: 1.45;
+}
+.project-layout .finance-strip {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  width: 100%;
+  min-width: 0;
+}
+.project-layout .finance-strip > * { min-width: 0; }
+.project-layout .action-row { min-width: 0; }
+.project-layout .action-row > button { max-width: 100%; white-space: normal; }
+.project-layout .biz-section,
+.project-layout .project-finance-overview { width: 100%; min-width: 0; }
+.project-sidebar .completion-side,
+.project-sidebar .money-card { width: 100%; min-width: 0; }
+.project-sidebar .money-card b { overflow-wrap: anywhere; word-break: break-word; }
+@media (max-width: 1180px) {
+  .project-layout { grid-template-columns: minmax(0, 1fr) !important; }
+  .project-sidebar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; }
+}
+@media (max-width: 700px) {
+  .project-layout .biz-stats,
+  .project-layout .finance-strip,
+  .project-sidebar { grid-template-columns: minmax(0, 1fr); }
+}

@@ -872,12 +872,38 @@ function AuditHome({ token, user, search = '' }) {
   const [selectedAudit, setSelectedAudit] = useState(null);
   const state = useRows('/audit-logs', token);
   const filtered = state.rows.filter(row => JSON.stringify(row).toLowerCase().includes(search.toLowerCase()));
+  useEffect(() => {
+    if (!selectedAudit) return;
+    const root = document.documentElement;
+    const body = document.body;
+    const previousRootOverflow = root.style.overflow;
+    const previousBodyOverflow = body.style.overflow;
+    const previousRootOverscroll = root.style.overscrollBehavior;
+    const previousBodyOverscroll = body.style.overscrollBehavior;
+    const previousBodyPadding = body.style.paddingRight;
+    const scrollbarWidth = window.innerWidth - root.clientWidth;
+    root.style.overflow = 'hidden';
+    body.style.overflow = 'hidden';
+    root.style.overscrollBehavior = 'none';
+    body.style.overscrollBehavior = 'none';
+    if (scrollbarWidth > 0) body.style.paddingRight = `${scrollbarWidth}px`;
+    const onKeyDown = event => { if (event.key === 'Escape') setSelectedAudit(null); };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      root.style.overflow = previousRootOverflow;
+      body.style.overflow = previousBodyOverflow;
+      root.style.overscrollBehavior = previousRootOverscroll;
+      body.style.overscrollBehavior = previousBodyOverscroll;
+      body.style.paddingRight = previousBodyPadding;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [selectedAudit]);
   if (!hasPermission(user, 'audit', 'read')) return <div className="page biz-page"><div className="access-denied"><h2>Access restricted</h2><p>Audit logs are available to administrators only.</p></div></div>;
   return <div className="page biz-page">
     <WorkspaceHeader eyebrow="SECURITY & TRACEABILITY" title="Audit logs" action={<div className="head-actions"><div className="view-toggle" role="group" aria-label="Audit log layout"><button type="button" className={viewMode === 'list' ? 'active' : ''} onClick={() => setViewMode('list')}>Table</button><button type="button" className={viewMode === 'timeline' ? 'active' : ''} onClick={() => setViewMode('timeline')}>Timeline</button></div><button className="secondary" onClick={state.reload}>Refresh logs</button></div>}><p className="muted">A read-only activity trail for reviewing recorded system actions. Use search in the top bar to filter events.</p></WorkspaceHeader>
     {state.error && <div className="error">Could not load audit logs: {state.error}</div>}
-    {state.loading ? <div className="loading">Loading audit logs…</div> : filtered.length ? (viewMode === 'list' ? <div className="biz-table"><table><thead><tr><th>Time</th><th>Action</th><th>User</th><th>Entity</th><th>Record</th><th>Details</th></tr></thead><tbody>{filtered.map((row,i)=><tr key={row.id || i}><td>{row.created_at ? new Date(row.created_at).toLocaleString() : row.timestamp || '—'}</td><td>{row.action || row.event_type || row.operation || 'System activity'}</td><td>{row.user_name || row.full_name || row.user_email || row.user_id || 'System'}</td><td>{row.entity_type || row.table_name || row.resource || '—'}</td><td>{row.entity_id || row.record_id || '—'}</td><td>{(row.description || row.details || row.message || row.entity_name || 'Recorded system event')} {(row.old_values || row.new_values || row.metadata) && <button type="button" className="audit-view-data" onClick={() => setSelectedAudit(row)}>View data</button>}</td></tr>)}</tbody></table></div> : <div className="audit-timeline">{filtered.map((row,i)=><article className="audit-event" key={row.id || i}><div className="audit-event-mark"/><div className="audit-event-main"><div className="audit-event-top"><strong>{row.action || row.event_type || row.operation || 'System activity'}</strong><time>{row.created_at ? new Date(row.created_at).toLocaleString() : row.timestamp || 'Time not recorded'}</time></div><p>{row.description || row.details || row.message || row.entity_name || row.table_name || 'Recorded system event'}</p><div className="audit-event-meta"><span>User: {row.user_name || row.full_name || row.user_email || row.user_id || 'System'}</span><span>Entity: {row.entity_type || row.table_name || row.resource || '—'}</span><span>Record: {row.entity_id || row.record_id || '—'}</span></div>{(row.old_values || row.new_values || row.metadata) && <button type="button" className="audit-view-data" onClick={() => setSelectedAudit(row)}>View data</button>}</div></article>)}</div>) : <div className="biz-empty">No audit events found for this search.</div>}
-    {selectedAudit && <div className="modal-backdrop audit-data-backdrop" onMouseDown={e => { if (e.target === e.currentTarget) setSelectedAudit(null); }}>
+    {state.loading ? <div className="loading">Loading audit logs…</div> : filtered.length ? (viewMode === 'list' ? <div className="biz-table"><table><thead><tr><th>Time</th><th>Action</th><th>User</th><th>Entity</th><th>Record</th><th>Details</th></tr></thead><tbody>{filtered.map((row,i)=><tr key={row.id || i}><td>{row.created_at ? new Date(row.created_at).toLocaleString() : row.timestamp || '—'}</td><td>{row.action || row.event_type || row.operation || 'System activity'}</td><td>{row.user_name || row.full_name || row.user_email || row.user_id || 'System'}</td><td>{row.entity_type || row.table_name || row.resource || '—'}</td><td>{row.entity_id || row.record_id || '—'}</td><td className="audit-details-cell"><span>{row.description || row.details || row.message || row.entity_name || 'Recorded system event'}</span>{(row.old_values != null || row.new_values != null || row.metadata != null) && <button type="button" className="audit-view-data" onClick={() => setSelectedAudit(row)}>View data</button>}</td></tr>)}</tbody></table></div> : <div className="audit-timeline">{filtered.map((row,i)=><article className="audit-event" key={row.id || i}><div className="audit-event-mark"/><div className="audit-event-main"><div className="audit-event-top"><strong>{row.action || row.event_type || row.operation || 'System activity'}</strong><time>{row.created_at ? new Date(row.created_at).toLocaleString() : row.timestamp || 'Time not recorded'}</time></div><p>{row.description || row.details || row.message || row.entity_name || row.table_name || 'Recorded system event'}</p><div className="audit-event-meta"><span>User: {row.user_name || row.full_name || row.user_email || row.user_id || 'System'}</span><span>Entity: {row.entity_type || row.table_name || row.resource || '—'}</span><span>Record: {row.entity_id || row.record_id || '—'}</span></div>{(row.old_values || row.new_values || row.metadata) && <button type="button" className="audit-view-data" onClick={() => setSelectedAudit(row)}>View data</button>}</div></article>)}</div>) : <div className="biz-empty">No audit events found for this search.</div>}
+    {selectedAudit && <div className="modal-backdrop audit-data-backdrop" onMouseDown={e => { if (e.target === e.currentTarget) setSelectedAudit(null); }} onWheel={e => { if (!e.target.closest(".audit-data-content")) e.preventDefault(); }} onTouchMove={e => { if (!e.target.closest(".audit-data-content")) e.preventDefault(); }}>
       <div className="audit-data-modal" role="dialog" aria-modal="true" aria-labelledby="audit-data-title">
         <div className="audit-data-head">
           <div><span className="eyebrow">AUDIT LOG DETAILS</span><h3 id="audit-data-title">Recorded change</h3><p>Review the information captured for this activity.</p></div>
@@ -1000,7 +1026,7 @@ function UserAccountForm({ modal, close, token, notify }) {
   const [f, setF] = useState({ fullName: existing.full_name || existing.fullName || employee.full_name || employee.fullName || '', email: existing.email || employee.email || '', password: '', roleId: String(existing.role_id ?? existing.roleId ?? ''), isActive: existing.is_active ?? existing.isActive ?? true });
   const [saving, setSaving] = useState(false);
   const editing = Boolean(existing.id);
-  const roles = [{ id: 2, name: 'Management' }, { id: 3, name: 'Accounts' }, { id: 4, name: 'Project Manager' }, { id: 5, name: 'Supervisor' }, { id: 6, name: 'Store Manager' }, { id: 7, name: 'Warehouse Worker' }, ...(editing && Number(f.roleId) === 1 ? [{ id: 1, name: 'Admin' }] : [])];
+  const roles = [{ id: 2, name: 'Management' }, { id: 3, name: 'Accounts' }, { id: 4, name: 'Project Manager' }, { id: 5, name: 'Supervisor' }, { id: 6, name: 'Store Manager' }, ...(editing && Number(f.roleId) === 1 ? [{ id: 1, name: 'Admin' }] : [])];
   const save = async () => {
     if (f.fullName.trim().length < 2 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email.trim()) || !f.roleId) { notify('Enter a valid name, email, and system role.'); return; }
     if ((!editing || f.password) && (f.password.length < 8 || !/[A-Z]/.test(f.password))) { notify('Password must be at least 8 characters and contain one uppercase letter.'); return; }
@@ -1142,7 +1168,7 @@ function EmployeeForm({ modal, close, token, notify, user }) {
   const [createLogin, setCreateLogin] = useState(false);
   const [login, setLogin] = useState({ password: '', roleId: '' });
   const [saving, setSaving] = useState(false);
-  const roles = [{ id: 2, name: 'Management' }, { id: 3, name: 'Accounts' }, { id: 4, name: 'Project Manager' }, { id: 5, name: 'Supervisor' }, { id: 6, name: 'Store Manager' }, { id: 7, name: 'Warehouse Worker' }];
+  const roles = [{ id: 2, name: 'Management' }, { id: 3, name: 'Accounts' }, { id: 4, name: 'Project Manager' }, { id: 5, name: 'Supervisor' }, { id: 6, name: 'Store Manager' }];
   const save = async () => {
     if (f.fullName.trim().length < 2 || !f.cnic.trim() || !f.jobTitle.trim()) { notify('Enter a full name, CNIC, and job title.'); return; }
     if (f.paymentType === 'Monthly Salaried' && !(Number(f.monthlyGross) > 0) || f.paymentType === 'Daily Rate' && !(Number(f.dailyRate) > 0)) { notify('Enter a salary or daily rate greater than zero for the selected payment type.'); return; }

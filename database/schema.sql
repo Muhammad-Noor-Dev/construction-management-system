@@ -1054,8 +1054,7 @@ INSERT INTO roles (name) VALUES
     ('Accounts'),
     ('Project Manager'),
     ('Supervisor'),
-    ('Store Manager'),
-    ('Warehouse Worker');
+    ('Store Manager');
 
 
 -- ============================================================

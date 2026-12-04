@@ -39,8 +39,7 @@ export const ROLE_PERMISSIONS = {
   Accounts: { read: ['clients','projects','contractors','client-payments','contractor-payments','employees','assignments','attendance','payroll-periods','payroll-records','payroll-deductions','payslips','categories','items','sites','project-costs'], write: ['clients','client-payments','contractor-payments','payroll-periods','payroll-records','payroll-deductions','payslips'] },
   'Project Manager': { read: ['projects','clients','contractors','project-contractors','ratings','employees','assignments','attendance','warehouses','categories','items','stock','transactions','issuances','issuance-items','site-materials','sites','project-costs'], write: ['projects','clients','contractors','project-contractors','ratings','assignments','sites','project-costs','site-materials'] },
   Supervisor: { read: ['projects','sites','attendance','assignments','issuances','issuance-items','warehouses','items','categories','stock'], write: ['attendance','issuances','issuance-items'] },
-  'Store Manager': { read: ['warehouses','categories','items','stock','transactions','issuances','issuance-items','site-materials'], write: ['warehouses','categories','items','stock','transactions','issuances','site-materials'] },
-  'Warehouse Worker': { read: ['warehouses','categories','items','stock','transactions','issuances','issuance-items'], write: [] }
+  'Store Manager': { read: ['warehouses','categories','items','stock','transactions','issuances','issuance-items','site-materials'], write: ['warehouses','categories','items','stock','transactions','issuances','site-materials'] }
 };
 
 // These endpoints are intentionally limited to operations actually registered
@@ -82,7 +81,7 @@ export const RELATION_FIELDS = {
 };
 
 export const ROLE_DESCRIPTIONS = {
-  Admin: 'Full system administration', Management: 'Business and operational oversight', Accounts: 'Finance and payroll', 'Project Manager': 'Projects and site delivery', Supervisor: 'Site supervision and workforce', 'Store Manager': 'Inventory and warehouse control', 'Warehouse Worker': 'Warehouse operations'
+  Admin: 'Full system administration', Management: 'Business and operational oversight', Accounts: 'Finance and payroll', 'Project Manager': 'Projects and site delivery', Supervisor: 'Site supervision and workforce', 'Store Manager': 'Inventory and warehouse control'
 };
 
 export function hasPermission(user, key, action = 'read') {
