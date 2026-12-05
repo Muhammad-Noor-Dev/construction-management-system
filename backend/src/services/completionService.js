@@ -55,7 +55,7 @@ async function approveIssuance(requestId,userId,workerName){
     const req=(await client.query(`SELECT * FROM material_issuance_requests WHERE id=$1 FOR UPDATE`,[requestId])).rows[0];
     if(!req) throw new Error("Material issuance request not found");
     if(req.status!=="Pending") throw new Error(`Request is already ${req.status}`);
-    const items=(await client.query(`SELECT mii.*,ii.name,ii.unit,ii.unit_cost FROM material_issuance_items mii JOIN inventory_items ii ON ii.id=mii.item_id WHERE mii.request_id=$1`,[requestId])).rows;
+    const items=(await client.query(`SELECT mii.*,ii.name,ii.unit,ii.unit_cost FROM material_issuance_items mii JOIN inventory_items ii ON ii.id=mii.item_id WHERE mii.request_id=$1 ORDER BY mii.item_id`,[requestId])).rows;
     if(!items.length) throw new Error("Issuance request has no items");
     for(const item of items){
       const stock=(await client.query(`SELECT * FROM warehouse_stock WHERE warehouse_id=$1 AND item_id=$2 FOR UPDATE`,[req.warehouse_id,item.item_id])).rows[0];
