@@ -13,7 +13,7 @@ router.get("/reports/materials",role("Admin","Management","Project Manager","Sto
 router.get("/reports/payroll",role("Admin","Management","Accounts"),c.payrollReport);
 router.get("/clients/:id/statement",role("Admin","Management","Accounts"),c.clientStatement);
 router.get("/contractors/:id/statement",role("Admin","Management","Accounts","Project Manager"),c.contractorStatement);
-router.get("/sites/:id/material-consumption",role("Admin","Management","Project Manager","Store Manager"),c.siteConsumption);
+router.get("/sites/:id/material-consumption",role("Admin","Management","Project Manager","Supervisor","Store Manager"),c.siteConsumption);
 router.get("/inventory/low-stock",role("Admin","Management","Store Manager"),c.lowStock);
 router.post("/invoices",role("Admin","Accounts"),validate(invoiceSchema),c.createInvoice);
 router.post("/client-payments",role("Admin","Accounts"),validate(paymentSchema),c.recordClientPayment);
