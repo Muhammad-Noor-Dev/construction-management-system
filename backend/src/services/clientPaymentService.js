@@ -6,6 +6,4 @@ const createClientPayment=async(data)=>{
 };
 const getAllClientPayments=()=>repository.findAllClientPayments();
 const getClientPaymentById=async(id)=>{const x=await repository.findClientPaymentById(id);if(!x)throw new Error("Client payment not found");return x};
-const updateClientPayment=(id,data)=>repository.updateClientPayment(id,data);
-const deleteClientPayment=(id)=>repository.deleteClientPayment(id);
-module.exports={createClientPayment,getAllClientPayments,getClientPaymentById,updateClientPayment,deleteClientPayment};
+module.exports={createClientPayment,getAllClientPayments,getClientPaymentById};
