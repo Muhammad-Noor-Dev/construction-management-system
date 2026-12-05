@@ -227,10 +227,9 @@ const deletePayrollPeriod = async (req, res) => {
         }
 
 
-        return res.status(500).json({
+        return res.status(400).json({
             success: false,
-            message:
-                "Failed to delete payroll period"
+            message: error.message || "Payroll period could not be cancelled"
         });
     }
 };
