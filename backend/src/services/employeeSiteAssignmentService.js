@@ -183,6 +183,7 @@ const updateAssignment = async (id, data) => {
 
 // Delete
 const updateDailyRateOverride = async (id, user, value) => {
+    if (user?.role !== 'Supervisor') throw new Error('Only Supervisors can update site daily rates');
     const assignmentId = Number(id);
     const supervisorUserId = Number(user?.userId);
     if (!Number.isInteger(assignmentId) || assignmentId <= 0) throw new Error('Invalid assignment ID');
