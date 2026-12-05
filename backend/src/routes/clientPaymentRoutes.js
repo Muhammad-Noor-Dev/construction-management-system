@@ -10,8 +10,7 @@ const authenticate =
     require("../middleware/authMiddleware");
 
 const {
-    createClientPaymentSchema,
-    updateClientPaymentSchema
+    createClientPaymentSchema
 } = require("../validators/clientPaymentValidator");
 
 
@@ -43,19 +42,8 @@ router.get(
 );
 
 
-// UPDATE
-router.put(
-    "/:id",
-    validate(updateClientPaymentSchema),
-    controller.updateClientPayment
-);
-
-
-// DELETE
-router.delete(
-    "/:id",
-    controller.deleteClientPayment
-);
+// Client payment records are immutable after creation.
+// No PUT or DELETE endpoints are intentionally exposed.
 
 
 module.exports = router;
