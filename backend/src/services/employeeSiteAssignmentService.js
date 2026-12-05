@@ -72,17 +72,16 @@ const createAssignment = async (data) => {
 
 
 // Get all
-const getAllAssignments = async () => {
-
-    return await assignmentRepository.findAllAssignments();
+const getAllAssignments = async (user) => {
+    const supervisorUserId = user?.role === 'Supervisor' ? Number(user.userId) : null;
+    return assignmentRepository.findAllAssignments(supervisorUserId);
 };
 
 
 // Get one
-const getAssignmentById = async (id) => {
-
-    const assignment =
-        await assignmentRepository.findAssignmentById(id);
+const getAssignmentById = async (id, user) => {
+    const supervisorUserId = user?.role === 'Supervisor' ? Number(user.userId) : null;
+    const assignment = await assignmentRepository.findAssignmentById(id, supervisorUserId);
 
 
     if (!assignment) {
@@ -183,6 +182,18 @@ const updateAssignment = async (id, data) => {
 
 
 // Delete
+const updateDailyRateOverride = async (id, user, value) => {
+    const assignmentId = Number(id);
+    const supervisorUserId = Number(user?.userId);
+    if (!Number.isInteger(assignmentId) || assignmentId <= 0) throw new Error('Invalid assignment ID');
+    if (!Number.isInteger(supervisorUserId) || supervisorUserId <= 0) throw new Error('Invalid Supervisor account');
+    if (value !== null && (!Number.isFinite(Number(value)) || Number(value) < 0)) throw new Error('Daily rate override must be zero or a positive amount');
+    const updated = await assignmentRepository.updateDailyRateOverrideForSupervisor(assignmentId, supervisorUserId, value === null ? null : Number(value));
+    if (!updated) throw new Error('Assignment not found, not assigned to your site, or employee is not paid on a Daily Rate basis');
+    return updated;
+};
+
+
 const deleteAssignment = async (id) => {
 
     const existingAssignment =
@@ -208,5 +219,6 @@ module.exports = {
     getAllAssignments,
     getAssignmentById,
     updateAssignment,
+    updateDailyRateOverride,
     deleteAssignment
 };
