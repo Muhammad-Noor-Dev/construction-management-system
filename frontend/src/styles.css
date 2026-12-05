@@ -1037,3 +1037,34 @@ td { font-size: 14px; }
   .report-graph-donut-layout { grid-template-columns: 1fr; }
   .report-graph-donut { width: min(70%, 190px); }
 }
+
+
+/* Make stock warnings unmistakable on every role dashboard. */
+.dashboard-v2 .dashboard-low-stock-panel {
+  border-color: #f2b8b8;
+  background: #fff7f7;
+  box-shadow: 0 8px 24px rgba(185, 28, 28, .08);
+}
+.dashboard-v2 .dashboard-low-stock-panel .panel-head {
+  background: #fee8e8;
+  border-bottom-color: #f5caca;
+}
+.dashboard-v2 .dashboard-low-stock-panel .panel-head .eyebrow,
+.dashboard-v2 .dashboard-low-stock-panel .panel-head h3 {
+  color: #991b1b;
+}
+.dashboard-v2 .dashboard-low-stock-panel .dashboard-alert {
+  padding: 13px 14px;
+  border: 1px solid #f3caca;
+  border-radius: 10px;
+  background: #fff;
+}
+.dashboard-v2 .dashboard-low-stock-panel .dashboard-alert svg {
+  color: #dc2626;
+}
+.dashboard-v2 .dashboard-low-stock-panel .dashboard-alert b {
+  color: #991b1b;
+}
+.dashboard-v2 .dashboard-low-stock-panel .dashboard-empty {
+  color: #991b1b;
+}
