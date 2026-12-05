@@ -6,6 +6,9 @@ const controller =
 const authenticate =
     require("../middleware/authMiddleware");
 
+const authorizeRoles =
+    require("../middleware/authorizeRole");
+
 const validate =
     require("../middleware/validate");
 
@@ -24,6 +27,7 @@ router.use(authenticate);
 // CREATE
 router.post(
     "/",
+    authorizeRoles("Supervisor"),
     validate(
         createMaterialIssuanceItemSchema
     ),
@@ -55,6 +59,7 @@ router.get(
 // DELETE
 router.delete(
     "/:id",
+    authorizeRoles("Supervisor"),
     controller.deleteItem
 );
 
