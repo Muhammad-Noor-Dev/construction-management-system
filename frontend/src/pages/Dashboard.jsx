@@ -4,7 +4,7 @@ import { api, unwrap } from '../lib/api';
 import { hasPermission } from '../config/modules';
 import StatCard from '../components/StatCard';
 
-const toRows = x => Array.isArray(x) ? x : Array.isArray(x?.rows) ? x.rows : Array.isArray(x?.items) ? x.items : [];
+const toRows = x => Array.isArray(x) ? x : Array.isArray(x?.rows) ? x.rows : Array.isArray(x?.items) ? x.items : Array.isArray(x?.records) ? x.records : [];
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
 const roles = {
   Admin: { heading: 'Your control center', intro: 'Review approvals, system activity and business health.', actions: [['issuances','Review material requests',ClipboardCheck],['payroll','Review payroll',WalletCards],['audit','Open audit logs',CheckCircle2],['reports','View reports',CircleDollarSign]] },
@@ -35,7 +35,11 @@ export default function Dashboard({ token, setActive, user }) {
   }
   useEffect(() => { load(); }, [token, user?.role]);
   const obj = data && typeof data === 'object' ? data : {};
-  const activeProjects = Number(obj.active_projects ?? 0);
+  const projectRows = useMemo(() => projects.filter(p => String(p.status || '').trim().toLowerCase() === 'active').slice(0,5), [projects]);
+  // Use the projects visible to this user for the count as well as the list.
+  // The dashboard summary endpoint counts every active project globally, while
+  // /projects is scoped to sites assigned to a Supervisor.
+  const activeProjects = canReadProjects ? projects.filter(p => String(p.status || '').trim().toLowerCase() === 'active').length : Number(obj.active_projects ?? 0);
   const lowStock = Array.isArray(obj.low_stock_alerts) ? obj.low_stock_alerts : [];
   const recent = Array.isArray(obj.recent_activity) ? obj.recent_activity : [];
   const pending = requests.filter(r => String(r.status || '').toLowerCase() === 'pending');
@@ -52,7 +56,6 @@ export default function Dashboard({ token, setActive, user }) {
     } catch (e) { setActionError(`Request #${req.id} was not ${action === 'approve' ? 'approved' : 'rejected'}: ${e.message}`); }
     finally { setBusyId(null); }
   }
-  const projectRows = useMemo(() => projects.filter(p => String(p.status || '').toLowerCase() === 'active').slice(0,5), [projects]);
   return <div className="dashboard dashboard-v2">
     <section className="welcome welcome-v2"><div><span className="eyebrow">{user?.role || 'TEAM'} DASHBOARD</span><h2>{roleView.heading}</h2><p className="muted">{roleView.intro}</p><p className="dashboard-date">Today · {new Date().toLocaleDateString('en-PK', { weekday:'long', day:'numeric', month:'long', year:'numeric' })}</p></div><button className="secondary" onClick={load}><RefreshCw size={16}/> Refresh dashboard</button></section>
     {error && <div className="error" role="alert">{error} <button className="text-btn" onClick={load}>Try again</button></div>}
