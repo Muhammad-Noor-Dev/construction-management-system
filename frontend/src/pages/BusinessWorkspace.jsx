@@ -409,9 +409,29 @@ function SiteDetail({ token, user, id, back, open, setModal, notify }) {
   const contractors = useRows('/contractors', token).rows;
   const materialsState = useRows(`/completion/sites/${id}/material-consumption`, token);
   const materials = materialsState.rows;
+  const issuanceRequestsState = useRows('/material-issuance-requests', token);
+  const issuanceItemsState = useRows('/material-issuance-items', token);
+  const siteRequests = issuanceRequestsState.rows.filter(request => Number(request.site_id) === Number(id));
+  const requestItems = issuanceItemsState.rows;
   const inventoryItems = useRows('/inventory-items', token).rows;
   const warehouses = useRows('/warehouses', token).rows;
   const canWrite = hasPermission(user, 'sites', 'write');
+  const canApproveRequests = user?.role === 'Admin' || user?.role === 'Store Manager';
+  async function reviewSiteRequest(request, action) {
+    const reason = action === 'reject' ? window.prompt('Enter a reason for rejecting this material request:') : '';
+    if (action === 'reject' && !reason?.trim()) return;
+    try {
+      if (action === 'approve') {
+        await api(`/completion/issuances/${request.id}/approve`, { method: 'POST', token });
+      } else {
+        await api(`/completion/issuances/${request.id}/reject`, { method: 'POST', token, body: { rejectionReason: reason.trim() } });
+      }
+      await Promise.all([issuanceRequestsState.reload(), issuanceItemsState.reload(), materialsState.reload()]);
+      notify(action === 'approve' ? 'Material request approved and stock issued.' : 'Material request rejected. Stock was not changed.');
+    } catch (e) {
+      notify(`Request #${request.id} was not ${action === 'approve' ? 'approved' : 'rejected'}: ${e.message}`);
+    }
+  }
   return <div className="page biz-page">
     <WorkspaceHeader back={back} eyebrow="SITE WORKSPACE" title={s?.name || 'Site'} action={canWrite && <button className="secondary" onClick={() => setModal({ type: 'site', site: s, reload: siteState.reload })}>
       <Edit3 size={15} /> Edit site</button>}>
@@ -469,6 +489,30 @@ function SiteDetail({ token, user, id, back, open, setModal, notify }) {
           {hasPermission(user, 'site-materials', 'write') && <td><button className="secondary small-btn" onClick={() => setModal({ type: 'siteMaterial', siteId: id, siteName: s?.name, record: m, items: inventoryItems, reload: materialsState.reload })}>Update usage</button></td>}
         </tr>)}</tbody>
       </table> : <div className="inline-empty">No material consumption records yet.</div>}</div>
+    </Section>
+    <Section title="Material request history" eyebrow="REQUEST STATUS" action={<button className="secondary small-btn" onClick={() => Promise.all([issuanceRequestsState.reload(), issuanceItemsState.reload()])}>Refresh requests</button>}>
+      {issuanceRequestsState.error || issuanceItemsState.error
+        ? <div className="error">{issuanceRequestsState.error || issuanceItemsState.error}</div>
+        : issuanceRequestsState.loading || issuanceItemsState.loading
+          ? <div className="loading">Loading site material requests…</div>
+          : siteRequests.length
+            ? <div className="stack-list">{siteRequests.map(request => {
+                const lines = requestItems.filter(item => Number(item.request_id) === Number(request.id));
+                return <div className="list-row" key={request.id}>
+                  <div>
+                    <b>Request #{request.id} · <span className={`status-pill ${String(request.status || 'Pending').toLowerCase()}`}>{request.status || 'Pending'}</span></b>
+                    <span>{lines.length ? lines.map(item => `${item.item_name}: ${item.quantity} ${item.item_unit || 'units'}`).join(' · ') : 'No items recorded on this request'} </span>
+                    <span>Warehouse: {request.warehouse_name || '—'} · Requested by {request.requester_name || 'staff'} · {request.requested_at ? String(request.requested_at).slice(0, 10) : 'Date unavailable'}</span>
+                    {request.rejection_reason && <span>Rejection reason: {request.rejection_reason}</span>}
+                    {request.approver_name && <span>Reviewed by {request.approver_name}{request.reviewed_at ? ` · ${String(request.reviewed_at).slice(0, 10)}` : ''}</span>}
+                  </div>
+                  {canApproveRequests && request.status === 'Pending' && <div className="action-row">
+                    <button className="secondary small-btn" onClick={() => reviewSiteRequest(request, 'reject')}>Reject</button>
+                    <button className="primary small-btn" disabled={!lines.length} onClick={() => reviewSiteRequest(request, 'approve')}>Approve & issue</button>
+                  </div>}
+                </div>;
+              })}</div>
+            : <div className="inline-empty">No material requests have been submitted for this site yet. Requests submitted here will appear with their approval status.</div>}
     </Section>
   </div>;
 }
