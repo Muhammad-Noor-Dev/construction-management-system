@@ -15,7 +15,7 @@ const createAttendance = async ({
         INSERT INTO attendance (
             employee_id,
             site_id,
-            attendance_date::text AS attendance_date,
+            attendance_date,
             status,
             recorded_by
         )
