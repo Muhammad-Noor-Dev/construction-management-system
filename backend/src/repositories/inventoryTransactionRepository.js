@@ -11,6 +11,7 @@ const createTransaction = async ({
     material_issuance_request_id,
     reference,
     notes,
+    supplier_name,
     recorded_by
 }, client = pool) => {
 
@@ -25,11 +26,12 @@ const createTransaction = async ({
             material_issuance_request_id,
             reference,
             notes,
+            supplier_name,
             recorded_by
         )
         VALUES (
             $1, $2, $3, $4, $5,
-            $6, $7, $8, $9
+            $6, $7, $8, $9, $10
         )
 
         RETURNING
@@ -42,6 +44,7 @@ const createTransaction = async ({
             material_issuance_request_id,
             reference,
             notes,
+            supplier_name,
             transaction_date,
             recorded_by
         `,
@@ -54,6 +57,7 @@ const createTransaction = async ({
             material_issuance_request_id ?? null,
             reference ?? null,
             notes ?? null,
+            supplier_name ?? null,
             recorded_by ?? null
         ]
     );
@@ -86,6 +90,7 @@ const findAllTransactions = async () => {
             t.material_issuance_request_id,
             t.reference,
             t.notes,
+            t.supplier_name,
             t.transaction_date,
 
             t.recorded_by,
@@ -137,6 +142,7 @@ const findTransactionById = async (id) => {
             t.material_issuance_request_id,
             t.reference,
             t.notes,
+            t.supplier_name,
             t.transaction_date,
 
             t.recorded_by,
