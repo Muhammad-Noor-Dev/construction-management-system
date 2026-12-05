@@ -2,7 +2,7 @@ import { Children, cloneElement, isValidElement, useEffect, useMemo, useState } 
 import {
   ArrowLeft, ArrowRight, ArrowUpRight, Building2, CalendarDays, CheckCircle2,
   ChevronRight, CircleDollarSign, Edit3, HardHat, MapPin, Package,
-  Plus, Star, Truck, Users, WalletCards, X
+  Plus, Settings, Star, Truck, Users, WalletCards, X
 } from 'lucide-react';
 import { api, unwrap, nice } from '../lib/api';
 import { hasPermission } from '../config/modules';
