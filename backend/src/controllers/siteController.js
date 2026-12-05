@@ -39,7 +39,7 @@ const getAllSites = async (req, res) => {
     try {
 
         const sites =
-            await siteService.getAllSites();
+            await siteService.getAllSites(req.user);
 
 
         return res.status(200).json({
@@ -85,7 +85,7 @@ const getSiteById = async (req, res) => {
 
 
         const site =
-            await siteService.getSiteById(id);
+            await siteService.getSiteById(id, req.user);
 
 
         return res.status(200).json({
