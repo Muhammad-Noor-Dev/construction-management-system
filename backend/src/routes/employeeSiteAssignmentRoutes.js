@@ -26,6 +26,13 @@ const router = express.Router();
 router.use(authenticate);
 
 
+// Supervisor-specific rate update; it cannot alter employee, site, or dates.
+router.patch(
+    "/:id/daily-rate",
+    assignmentController.updateDailyRateOverride
+);
+
+
 // Create assignment
 router.post(
     "/",
