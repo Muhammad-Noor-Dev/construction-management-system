@@ -147,6 +147,9 @@ const updatePayrollPeriod = async (id, data) => {
     if (["Approved", "Paid"].includes(existing.status)) {
         throw new Error("Approved or paid payroll periods cannot be edited.");
     }
+    if ((data.approvedBy !== null && data.approvedBy !== undefined) || (data.approvedAt !== null && data.approvedAt !== undefined)) {
+        throw new Error("Approval details can only be set through the dedicated Admin approval workflow.");
+    }
     if (["Approved", "Paid"].includes(data.status)) {
         throw new Error("Use the dedicated Admin approval and payment workflow to change payroll status.");
     }
