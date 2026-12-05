@@ -210,7 +210,7 @@ const syncInvoiceStatus = async (client, invoiceNumber) => {
          SET status = CASE
              WHEN COALESCE((SELECT SUM(p.amount) FROM client_payments p WHERE p.invoice_reference = i.invoice_number), 0) >= i.amount THEN 'Paid'
              WHEN COALESCE((SELECT SUM(p.amount) FROM client_payments p WHERE p.invoice_reference = i.invoice_number), 0) > 0 THEN 'Partially Paid'
-             ELSE 'Unpaid'
+             ELSE 'Open'
          END,
          updated_at = CURRENT_TIMESTAMP
          WHERE i.invoice_number = $1 AND i.status <> 'Cancelled'`,
