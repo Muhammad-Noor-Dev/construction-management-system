@@ -8,6 +8,7 @@ import { api, unwrap, nice } from '../lib/api';
 import { hasPermission } from '../config/modules';
 import PayrollWorkspace from './PayrollWorkspace';
 import AttendanceWorkspace from './AttendanceWorkspace';
+import Payslips from './Payslips';
 
 const cents = v => Math.round((Number(v || 0) + Number.EPSILON) * 100) / 100;
 const money = (v) => `Rs. ${cents(v).toLocaleString('en-PK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -129,6 +130,7 @@ export default function BusinessWorkspace({ root, routeIds = [], routeStack = nu
   else if (current.type === 'issuances') content = <MaterialRequestsHome {...common} />;
   else if (current.type === 'workforce') content = <WorkforceHome {...common} />;
   else if (current.type === 'payroll') content = <PayrollWorkspace token={token} user={user} notify={notify} />;
+  else if (current.type === 'payslips') content = <Payslips token={token} user={user} search={search} />;
   else if (current.type === 'attendance') content = <AttendanceWorkspace token={token} user={user} notify={notify} />;
   else if (current.type === 'admin') content = <GenericHome {...common} title="Administration" icon={Users} endpoint="/users" />;
   else if (current.type === 'audit') content = <AuditHome {...common} />;
