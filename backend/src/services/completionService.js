@@ -224,14 +224,14 @@ async function generatePayroll(year,month,userId){
       // Option B: monthly salary's daily equivalent uses the actual number
       // of Monday-Friday working days in the selected month, not a fixed 26.
       const dailyEquivalent=monthlyWorkingDays>0?n(e.monthly_gross)/monthlyWorkingDays:0;
-      const gross=e.payment_type==='Daily Rate'
-        ? n(a.daily_gross)
-        : n(e.monthly_gross)-(dailyEquivalent*absent);
-      calculated.push({employeeId:e.id,present,absent,gross:Math.max(0,cents(gross))});
+      const gross=e.payment_type==='Daily Rate' ? n(a.daily_gross) : n(e.monthly_gross);
+      const deductions=e.payment_type==='Daily Rate' ? 0 : cents(dailyEquivalent*absent);
+      const net=Math.max(0,cents(gross-deductions));
+      calculated.push({employeeId:e.id,present,absent,gross:cents(gross),deductions,net});
     }
 
     for(const row of calculated){
-      await client.query(`INSERT INTO payroll_records(payroll_period_id,employee_id,working_days,present_days,absent_days,gross_salary,total_deductions,net_pay) VALUES($1,$2,$3,$4,$5,$6,0,$6) ON CONFLICT(payroll_period_id,employee_id) DO UPDATE SET working_days=EXCLUDED.working_days,present_days=EXCLUDED.present_days,absent_days=EXCLUDED.absent_days,gross_salary=EXCLUDED.gross_salary,total_deductions=0,net_pay=EXCLUDED.net_pay`,[period.id,row.employeeId,monthlyWorkingDays,row.present,row.absent,row.gross]);
+      await client.query(`INSERT INTO payroll_records(payroll_period_id,employee_id,working_days,present_days,absent_days,gross_salary,total_deductions,net_pay) VALUES($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT(payroll_period_id,employee_id) DO UPDATE SET working_days=EXCLUDED.working_days,present_days=EXCLUDED.present_days,absent_days=EXCLUDED.absent_days,gross_salary=EXCLUDED.gross_salary,total_deductions=EXCLUDED.total_deductions,net_pay=EXCLUDED.net_pay`,[period.id,row.employeeId,monthlyWorkingDays,row.present,row.absent,row.gross,row.deductions,row.net]);
     }
     await client.query(`UPDATE payroll_periods SET status='Prepared',rejection_reason=NULL,updated_at=CURRENT_TIMESTAMP WHERE id=$1`,[period.id]);
     await client.query('COMMIT');
