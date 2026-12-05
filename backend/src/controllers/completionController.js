@@ -20,5 +20,6 @@ exports.siteConsumption=async(req,res)=>{try{return ok(res,await service.siteCon
 exports.generatePayroll=async(req,res)=>{try{const year=Number(req.body.year),month=Number(req.body.month);if(!Number.isInteger(year)||year<2000||!Number.isInteger(month)||month<1||month>12)throw new Error("Valid year and month are required");return ok(res,await service.generatePayroll(year,month,req.user.userId),"Payroll generated");}catch(e){return bad(res,e)}};
 
 exports.approvePayroll=async(req,res)=>{try{return ok(res,await service.approvePayroll(id(req.params.id),req.user.userId),"Payroll approved");}catch(e){return bad(res,e)}};
+exports.rejectPayroll=async(req,res)=>{try{return ok(res,await service.rejectPayroll(id(req.params.id),req.user.userId,req.body.rejectionReason),"Payroll rejected and returned to Draft");}catch(e){return bad(res,e)}};
 exports.payPayroll=async(req,res)=>{try{return ok(res,await service.payPayroll(id(req.params.id)),"Payroll paid and payslips generated");}catch(e){return bad(res,e)}};
 exports.wasteMaterial=async(req,res)=>{try{return res.status(201).json({success:true,message:"Waste recorded and stock updated",data:await service.wasteMaterial(req.body,req.user.userId)});}catch(e){return bad(res,e)}};
