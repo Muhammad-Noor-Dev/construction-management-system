@@ -239,10 +239,18 @@ async function generatePayroll(year,month,userId){
   }catch(e){await client.query('ROLLBACK');throw e;}finally{client.release();}
 }
 async function approvePayroll(periodId,userId){
- const r=await pool.query(`SELECT * FROM payroll_periods WHERE id=$1`,[periodId]); if(!r.rows[0])throw new Error("Payroll period not found");
- if(r.rows[0].status!=="Prepared"&&r.rows[0].status!=="Under Review")throw new Error(`Payroll must be Prepared or Under Review before approval`);
- const x=await pool.query(`UPDATE payroll_periods SET status='Approved',approved_by=$1,approved_at=CURRENT_TIMESTAMP,updated_at=CURRENT_TIMESTAMP WHERE id=$2 RETURNING *`,[userId,periodId]);
- return x.rows[0];
+ const client=await pool.connect();
+ try{
+  await client.query("BEGIN");
+  const period=(await client.query("SELECT * FROM payroll_periods WHERE id=$1 FOR UPDATE",[periodId])).rows[0];
+  if(!period)throw new Error("Payroll period not found");
+  if(period.status!=="Prepared"&&period.status!=="Under Review")throw new Error("Payroll must be Prepared or Under Review before approval");
+  const recordCount=Number((await client.query("SELECT COUNT(*)::INTEGER AS count FROM payroll_records WHERE payroll_period_id=$1",[periodId])).rows[0].count);
+  if(recordCount===0)throw new Error("Payroll cannot be approved because it has no employee records");
+  const approved=(await client.query("UPDATE payroll_periods SET status='Approved',approved_by=$1,approved_at=CURRENT_TIMESTAMP,updated_at=CURRENT_TIMESTAMP WHERE id=$2 RETURNING *",[userId,periodId])).rows[0];
+  await client.query("COMMIT");
+  return approved;
+ }catch(error){await client.query("ROLLBACK");throw error;}finally{client.release();}
 }
 async function payPayroll(periodId){
  const client=await pool.connect(); try{await client.query('BEGIN');
