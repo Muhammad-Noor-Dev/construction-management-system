@@ -4,7 +4,20 @@ import { api, unwrap } from '../lib/api';
 import { hasPermission } from '../config/modules';
 import StatCard from '../components/StatCard';
 
-const toRows = x => Array.isArray(x) ? x : Array.isArray(x?.rows) ? x.rows : Array.isArray(x?.items) ? x.items : Array.isArray(x?.records) ? x.records : [];
+const toRows = x => {
+  if (Array.isArray(x)) return x;
+  if (!x || typeof x !== 'object') return [];
+  for (const key of ['rows', 'items', 'records', 'results', 'data']) {
+    const value = x[key];
+    if (Array.isArray(value)) return value;
+    if (value && typeof value === 'object') {
+      const nested = toRows(value);
+      if (nested.length) return nested;
+    }
+  }
+  return [];
+};
+const projectStatus = p => String(p.status ?? p.project_status ?? p.projectStatus ?? '').trim().toLowerCase();
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
 const roles = {
   Admin: { heading: 'Your control center', intro: 'Review approvals, system activity and business health.', actions: [['issuances','Review material requests',ClipboardCheck],['payroll','Review payroll',WalletCards],['audit','Open audit logs',CheckCircle2],['reports','View reports',CircleDollarSign]] },
@@ -35,7 +48,7 @@ export default function Dashboard({ token, setActive, user }) {
   }
   useEffect(() => { load(); }, [token, user?.role]);
   const obj = data && typeof data === 'object' ? data : {};
-  const projectRows = useMemo(() => projects.filter(p => String(p.status || '').trim().toLowerCase() === 'active').slice(0,5), [projects]);
+  const projectRows = useMemo(() => projects.filter(p => projectStatus(p) === 'active').slice(0,5), [projects]);
   // Use the projects visible to this user for the count as well as the list.
   // The dashboard summary endpoint counts every active project globally, while
   // /projects is scoped to sites assigned to a Supervisor.
