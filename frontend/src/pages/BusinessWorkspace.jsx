@@ -392,6 +392,18 @@ function SiteDetail({ token, user, id, back, open, setModal, notify }) {
   const employees = useRows('/employees', token).rows;
   const employeeAssignmentsState = useRows('/employee-site-assignments', token);
   const employeeAssignments = employeeAssignmentsState.rows.filter(a => Number(a.site_id) === Number(id));
+  async function editSupervisorDailyRate(assignment) {
+    const current = assignment.daily_rate_override ?? '';
+    const answer = window.prompt(`Daily rate override for ${assignment.employee_name}. Leave blank to use the employee's standard daily rate.`, String(current));
+    if (answer === null) return;
+    const value = answer.trim() === '' ? null : Number(answer);
+    if (value !== null && (!Number.isFinite(value) || value < 0)) { notify('Enter a valid non-negative daily rate, or leave it blank.'); return; }
+    try {
+      await api(`/employee-site-assignments/${assignment.id}/daily-rate`, { method: 'PATCH', token, body: { dailyRateOverride: value } });
+      await employeeAssignmentsState.reload();
+      notify('Daily rate override saved.');
+    } catch (e) { notify(`Daily rate was not updated: ${e.message}`); }
+  }
   const contractors = useRows('/contractors', token).rows;
   const materialsState = useRows(`/completion/sites/${id}/material-consumption`, token);
   const materials = materialsState.rows;
@@ -423,9 +435,14 @@ function SiteDetail({ token, user, id, back, open, setModal, notify }) {
       <Section title="Employees" eyebrow="SITE ROSTER" action={<div className="head-actions"><ViewToggle value={employeeViewMode} onChange={setEmployeeViewMode} />{hasPermission(user, 'assignments', 'write') && <button className="secondary small-btn" onClick={() => setModal({ type: 'employeeAssignment', siteId: id, projectId: s?.project_id, employees, reload: employeeAssignmentsState.reload, token, notify })}>
         <Plus size={14} /> Assign employee</button>}</div>}>{employeeAssignments.length ? <div className={employeeViewMode === 'grid' ? 'biz-grid compact-grid' : 'stack-list'}>{employeeAssignments.map(a => {
           const e = employees.find(x => Number(x.id) === Number(a.employee_id));
-          return employeeViewMode === 'grid' ? <Card key={a.id} icon={Users} title={e?.full_name || e?.fullName || 'Employee'} subtitle={e?.job_title || e?.jobTitle || 'Worker'} meta={[`From ${a.start_date || '—'}`]} onClick={() => open('employee', a.employee_id)} /> : <div className="list-row" key={a.id}>
-            <div><b>{e?.full_name || e?.fullName || 'Employee'}</b><span>{e?.job_title || e?.jobTitle || 'Worker'} • from {a.start_date}</span></div>
-            <button className="icon-btn small" onClick={() => open('employee', a.employee_id)}><ChevronRight size={17} /></button>
+          const employeeName = a.employee_name || e?.full_name || e?.fullName || 'Employee';
+          const paymentType = a.payment_type || e?.payment_type || e?.paymentType || '';
+          const effectiveRate = a.daily_rate_override ?? a.daily_rate;
+          const canSetRate = user?.role === 'Supervisor' && paymentType === 'Daily Rate';
+          const rateMeta = paymentType === 'Daily Rate' ? `Daily rate: Rs. ${Number(effectiveRate || 0).toLocaleString('en-PK')}${a.daily_rate_override != null ? ' (site override)' : ' (standard)'}` : paymentType;
+          return employeeViewMode === 'grid' ? <Card key={a.id} icon={Users} title={employeeName} subtitle={paymentType || e?.job_title || e?.jobTitle || 'Worker'} meta={[`From ${String(a.start_date || '—').slice(0,10)}`, rateMeta].filter(Boolean)} onClick={user?.role === 'Supervisor' ? undefined : () => open('employee', a.employee_id)} actions={canSetRate ? <button className="secondary small-btn" onClick={() => editSupervisorDailyRate(a)}>Set daily rate</button> : null} /> : <div className="list-row" key={a.id}>
+            <div><b>{employeeName}</b><span>{paymentType || e?.job_title || e?.jobTitle || 'Worker'} • from {String(a.start_date || '—').slice(0,10)}{rateMeta ? ` • ${rateMeta}` : ''}</span></div>
+            {canSetRate ? <button className="secondary small-btn" onClick={() => editSupervisorDailyRate(a)}>Set daily rate</button> : user?.role !== 'Supervisor' ? <button className="icon-btn small" onClick={() => open('employee', a.employee_id)}><ChevronRight size={17} /></button> : null}
           </div>;
         })}</div> : <div className="inline-empty">No employees assigned yet.</div>}</Section>
     </div>
