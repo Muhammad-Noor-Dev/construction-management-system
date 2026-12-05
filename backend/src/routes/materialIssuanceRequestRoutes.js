@@ -6,6 +6,9 @@ const controller =
 const authenticate =
     require("../middleware/authMiddleware");
 
+const authorizeRoles =
+    require("../middleware/authorizeRole");
+
 const validate =
     require("../middleware/validate");
 
@@ -46,16 +49,18 @@ router.get(
 );
 
 
-// APPROVE
+// APPROVE: only Admin and Store Manager may approve.
 router.patch(
     "/:id/approve",
+    authorizeRoles("Admin", "Store Manager"),
     controller.approveRequest
 );
 
 
-// REJECT
+// REJECT: only Admin and Store Manager may reject.
 router.patch(
     "/:id/reject",
+    authorizeRoles("Admin", "Store Manager"),
     validate(
         rejectMaterialIssuanceRequestSchema
     ),
