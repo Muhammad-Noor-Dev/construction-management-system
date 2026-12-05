@@ -119,6 +119,9 @@ const createTransaction = async (data) => {
                 data.transaction_type
             );
 
+        if (data.transaction_type === "Stock In" && !String(data.supplier_name || "").trim()) {
+            throw new Error("Supplier name is required for Stock In transactions");
+        }
 
         let newQuantity;
 
