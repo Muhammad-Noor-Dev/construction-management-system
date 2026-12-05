@@ -1,13 +1,13 @@
-import { Boxes, Building2, CircleDollarSign, FileBarChart2, HardHat, LayoutDashboard, LogOut, Menu, Settings, ShieldCheck, Truck, UserRound, Users, WalletCards } from 'lucide-react';
+import { Boxes, Building2, CircleDollarSign, FileBarChart2, FileText, HardHat, LayoutDashboard, LogOut, Menu, Settings, ShieldCheck, Truck, UserRound, Users, WalletCards } from 'lucide-react';
 import { hasPermission, roleLabel, ROLE_DESCRIPTIONS } from '../config/modules';
 const roots = [
   ['Overview', [['dashboard', 'Dashboard', LayoutDashboard]]],
   ['Delivery', [['projects', 'Projects', Building2], ['clients', 'Clients', Users], ['contractors', 'Contractors', HardHat], ['workforce', 'Workforce', UserRound]]],
   ['Materials', [['inventory', 'Inventory', Boxes], ['warehouses', 'Warehouses', Truck]]],
-  ['Finance', [['finance', 'Payments', CircleDollarSign], ['payroll', 'Payroll', WalletCards], ['reports', 'Reports', FileBarChart2]]],
+  ['Finance', [['finance', 'Payments', CircleDollarSign], ['payroll', 'Payroll', WalletCards], ['payslips', 'Payslips', FileText], ['reports', 'Reports', FileBarChart2]]],
   ['Administration', [['admin', 'Administration', Settings], ['audit', 'Audit logs', ShieldCheck]]]
 ];
-const permissionMap = { audit: 'audit', projects: 'projects', clients: 'clients', contractors: 'contractors', workforce: 'employees', inventory: 'items', warehouses: 'warehouses', finance: 'client-payments', payroll: 'payroll-periods', reports: 'reports', admin: 'users' };
+const permissionMap = { audit: 'audit', projects: 'projects', clients: 'clients', contractors: 'contractors', workforce: 'employees', inventory: 'items', warehouses: 'warehouses', finance: 'client-payments', payroll: 'payroll-periods', payslips: 'payslips', reports: 'reports', admin: 'users' };
 export default function Sidebar({ active, setActive, user, onLogout, collapsed, setCollapsed }) {
   return <aside className={collapsed ? 'sidebar collapsed' : 'sidebar'}>
     <div className="side-top">
