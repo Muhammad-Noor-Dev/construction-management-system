@@ -8,6 +8,7 @@ const MATRIX = [
   { p:/^\/contractor-payments(?:\/|$)/, read:['Admin','Management','Accounts'], write:['Admin','Accounts'] },
   { p:/^\/employees(?:\/|$)/, read:['Admin','Management','Accounts','Project Manager'], write:['Admin'] },
   { p:/^\/employee-site-assignments(?:\/|$)/, read:['Admin','Management','Accounts','Project Manager','Supervisor'], write:['Admin','Project Manager'] },
+  { p:/^\/supervisor-site-assignments(?:\/|$)/, read:['Admin'], write:['Admin'] },
   { p:/^\/attendance(?:\/|$)/, read:['Admin','Management','Accounts','Supervisor'], write:['Admin','Supervisor'] },
   { p:/^\/payroll-periods(?:\/|$)/, read:['Admin','Management','Accounts'], write:['Admin','Accounts'] },
   { p:/^\/payroll-records(?:\/|$)/, read:['Admin','Management','Accounts'], write:['Admin','Accounts'] },
@@ -31,6 +32,7 @@ const MATRIX = [
 module.exports=(req,res,next)=>{
   const match=MATRIX.find(x=>x.p.test(req.path));
   if(!match) return next();
+  if (req.path.startsWith('/employee-site-assignments/') && req.path.endsWith('/daily-rate') && req.method === 'PATCH' && req.user.role === 'Supervisor') return next();
   const read=req.method==='GET';
   const allowed=(read?match.read:match.write);
   if(allowed.includes(req.user.role)) return next();
