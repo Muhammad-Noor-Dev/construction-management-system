@@ -216,9 +216,10 @@ async function generatePayroll(year,month,userId){
           )).rows[0];
 
       const present=n(a.present);
-      const absent=n(a.absent);
-      const recorded=present+absent;
-      if(recorded<monthlyWorkingDays) missing.push(e.full_name);
+      // A weekday without an attendance row is treated as an absent day.
+      // This lets payroll complete while ensuring unrecorded workdays are
+      // deducted for salaried staff and unpaid for daily-rate staff.
+      const absent=Math.max(n(a.absent),monthlyWorkingDays-present);
 
       // Option B: monthly salary's daily equivalent uses the actual number
       // of Monday-Friday working days in the selected month, not a fixed 26.
@@ -227,14 +228,6 @@ async function generatePayroll(year,month,userId){
         ? n(a.daily_gross)
         : n(e.monthly_gross)-(dailyEquivalent*absent);
       calculated.push({employeeId:e.id,present,absent,gross:Math.max(0,cents(gross))});
-    }
-
-    if(missing.length){
-      await client.query(`DELETE FROM payroll_records WHERE payroll_period_id=$1`,[period.id]);
-      const message=`Missing attendance for Monday-Friday working days: ${missing.join(', ')}. Saturdays and Sundays are excluded.`;
-      await client.query(`UPDATE payroll_periods SET status='Draft',rejection_reason=$1,updated_at=CURRENT_TIMESTAMP WHERE id=$2`,[message,period.id]);
-      await client.query('COMMIT');
-      return {locked:true,missing_attendance:missing,period_id:period.id,required_working_days:monthlyWorkingDays,message};
     }
 
     for(const row of calculated){
