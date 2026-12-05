@@ -48,16 +48,15 @@ const createSite = async (data) => {
 };
 
 
-const getAllSites = async () => {
-
-    return await siteRepository.findAllSites();
+const getAllSites = async (user) => {
+    const supervisorUserId = user?.role === 'Supervisor' ? Number(user.userId) : null;
+    return siteRepository.findAllSites(supervisorUserId);
 };
 
 
-const getSiteById = async (id) => {
-
-    const site =
-        await siteRepository.findSiteById(id);
+const getSiteById = async (id, user) => {
+    const supervisorUserId = user?.role === 'Supervisor' ? Number(user.userId) : null;
+    const site = await siteRepository.findSiteById(id, supervisorUserId);
 
 
     if (!site) {
