@@ -70,7 +70,13 @@ const inventoryTransactionSchema = z.object({
         .int()
         .positive()
         .nullable()
-        .optional()
+        .optional(),
+
+    supplier_name: z.string().trim().min(2).max(200).optional().nullable()
+}).superRefine((data, ctx) => {
+    if (data.transaction_type === "Stock In" && !String(data.supplier_name || "").trim()) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["supplier_name"], message: "Supplier name is required for Stock In transactions" });
+    }
 });
 
 
