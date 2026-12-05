@@ -824,6 +824,7 @@ function ItemDetail({ token, user, id, back, setModal }) {
             <tr>
               <th>Type</th>
               <th>Quantity</th>
+              <th>Supplier</th>
               <th>Reference</th>
               <th>Date</th>
             </tr>
@@ -831,8 +832,9 @@ function ItemDetail({ token, user, id, back, setModal }) {
           <tbody>{tx.slice(0, 30).map(t => <tr key={t.id}>
             <td>{t.transaction_type}</td>
             <td>{t.quantity}</td>
+            <td>{t.supplier_name || '—'}</td>
             <td>{t.reference || '—'}</td>
-            <td>{t.created_at?.slice(0, 10) || '—'}</td>
+            <td>{t.transaction_date?.slice(0, 10) || t.created_at?.slice(0, 10) || '—'}</td>
           </tr>)}</tbody>
         </table>
       </div>
@@ -859,10 +861,20 @@ function MaterialRequestsHome({ token, user, notify }) {
     } catch (e) { notify(`Request #${request.id} was not ${action === 'approve' ? 'approved' : 'rejected'}: ${e.message}`); }
     finally { setBusy(null); }
   }
+  async function submitDraft(request) {
+    setBusy(request.id);
+    try {
+      await api(`/material-issuance-requests/${request.id}/submit`, { method: 'PATCH', token });
+      await Promise.all([requests.reload(), itemsState.reload()]);
+      notify(`Request #${request.id} passed the stock check and was submitted for approval.`);
+    } catch (e) {
+      notify(`Request #${request.id} remains Draft: ${e.message}`);
+    } finally { setBusy(null); }
+  }
   const all = requests.rows;
   return <div className="page biz-page"><WorkspaceHeader eyebrow="INVENTORY WORKFLOW" title="Material requests" action={<div className="head-actions"><ViewToggle value={viewMode} onChange={setViewMode}/><button className="secondary" onClick={() => Promise.all([requests.reload(),itemsState.reload()])}>Refresh</button></div>}><p className="muted">Requests stay Pending until an authorized Store Manager or Admin approves them. Approval deducts warehouse stock and records the site issue; rejection leaves stock unchanged.</p></WorkspaceHeader>
     {(requests.error || itemsState.error) && <div className="error">{requests.error || itemsState.error}</div>}
-    {requests.loading || itemsState.loading ? <div className="loading">Loading material requests…</div> : all.length ? <div className={viewMode === 'grid' ? 'biz-grid' : 'biz-list'}>{all.map(r=>{const lines=items.filter(x=>Number(x.request_id)===Number(r.id));return <Card key={r.id} icon={Package} title={`Request #${r.id}`} subtitle={`${r.site_name || `Site #${r.site_id}`} · ${r.warehouse_name || `Warehouse #${r.warehouse_id}`}`} meta={[r.status || 'Pending', `Requested by ${r.requester_name || 'staff'}`, ...lines.map(x=>`${x.item_name}: ${x.quantity} ${x.item_unit || 'units'}`), ...(r.rejection_reason ? [`Reason: ${r.rejection_reason}`] : [])]} actions={canApprove && r.status === 'Pending' ? <div className="action-row"><button className="secondary small-btn" disabled={busy===r.id} onClick={()=>review(r,'reject')}>Reject</button><button className="primary small-btn" disabled={busy===r.id || !lines.length} onClick={()=>review(r,'approve')}>{busy===r.id?'Processing…':'Approve & issue'}</button></div> : null}/>})}</div> : <div className="inline-empty">No material requests have been submitted yet. Create a request from a project site.</div>}
+    {requests.loading || itemsState.loading ? <div className="loading">Loading material requests…</div> : all.length ? <div className={viewMode === 'grid' ? 'biz-grid' : 'biz-list'}>{all.map(r=>{const lines=items.filter(x=>Number(x.request_id)===Number(r.id));return <Card key={r.id} icon={Package} title={`Request #${r.id}`} subtitle={`${r.site_name || `Site #${r.site_id}`} · ${r.warehouse_name || `Warehouse #${r.warehouse_id}`}`} meta={[r.status || 'Pending', `Requested by ${r.requester_name || 'staff'}`, ...lines.map(x=>`${x.item_name}: ${x.quantity} ${x.item_unit || 'units'}`), ...(r.rejection_reason ? [`Reason: ${r.rejection_reason}`] : [])]} actions={canApprove && r.status === 'Pending' ? <div className="action-row"><button className="secondary small-btn" disabled={busy===r.id} onClick={()=>review(r,'reject')}>Reject</button><button className="primary small-btn" disabled={busy===r.id || !lines.length} onClick={()=>review(r,'approve')}>{busy===r.id?'Processing…':'Approve & issue'}</button></div> : user?.role === 'Supervisor' && r.status === 'Draft' ? <button className="primary small-btn" disabled={busy===r.id || !lines.length} onClick={()=>submitDraft(r)}>{busy===r.id?'Checking stock…':'Submit for approval'}</button> : null}/>})}</div> : <div className="inline-empty">No material requests have been submitted yet. Create a request from a project site.</div>}
   </div>;
 }
 
@@ -1566,17 +1578,25 @@ function MaterialRequestForm({ modal, close, token, notify }) {
       return
     }
     if (q > available) { notify(`Requested quantity exceeds available stock (${available}).`); return; }
+    let requestId = null;
     try {
       const warehouseId = Number(selectedWarehouseId);
       if (!warehouseId) { notify('Select a source warehouse.'); return; }
       const req = unwrap(await api('/material-issuance-requests', { method: 'POST', token, body: { site_id: Number(f.siteId), warehouse_id: warehouseId } }));
-      const requestId = req?.id || req?.data?.id;
+      requestId = req?.id || req?.data?.id;
       if (!requestId) throw new Error('Material request was created but its ID was not returned.');
       await api('/material-issuance-items', { method: 'POST', token, body: { request_id: Number(requestId), item_id: Number(f.itemId), quantity: q } });
+      await api(`/material-issuance-requests/${requestId}/submit`, { method: 'PATCH', token });
       close();
-      notify('Material request submitted for approval.');
+      notify('Material request passed the stock check and was submitted for approval.');
       modal.onSaved?.()
-    } catch (e) { notify(e.message) }
+    } catch (e) {
+      if (requestId) {
+        close();
+        modal.onSaved?.();
+        notify(`Draft request #${requestId} was saved but not submitted: ${e.message}. You can retry submission from Material Requests after checking stock.`);
+      } else notify(e.message);
+    }
   };
   return <Modal title="Request material from warehouse" onClose={close} actions={<>
     <FormButton onClick={close}>Cancel</FormButton>
@@ -1905,16 +1925,17 @@ function CompletionForm({ modal, close, token, notify }) {
 function StockForm({ modal, close, token, notify, mode }) {
   const items = modal.items || [];
   const stock = modal.stock || [];
-  const [f, setF] = useState({ itemId: '', quantity: '', reference: '', notes: '' });
+  const [f, setF] = useState({ itemId: '', quantity: '', supplierName: '', reference: '', notes: '' });
   const [saving, setSaving] = useState(false);
   const available = Number(stock.find(x => Number(x.warehouse_id) === Number(modal.warehouseId) && Number(x.item_id) === Number(f.itemId))?.quantity || 0);
   const endpoint = mode === 'receive' ? '/completion/inventory/receive' : `/completion/inventory/${mode}`;
   const save = async () => {
     if (!f.itemId || !Number.isFinite(Number(f.quantity)) || Number(f.quantity) <= 0) { notify('Select an item and enter a quantity greater than zero.'); return; }
+    if (mode === 'receive' && f.supplierName.trim().length < 2) { notify('Enter the supplier name.'); return; }
     if (mode !== 'receive' && Number(f.quantity) > available) { notify(`Quantity exceeds available stock (${available}).`); return; }
     setSaving(true);
     try {
-      await api(endpoint, { method: 'POST', token, body: { ...f, warehouseId: Number(modal.warehouseId), itemId: Number(f.itemId), quantity: Number(f.quantity) } });
+      await api(endpoint, { method: 'POST', token, body: { ...f, supplierName: mode === 'receive' ? f.supplierName.trim() : undefined, warehouseId: Number(modal.warehouseId), itemId: Number(f.itemId), quantity: Number(f.quantity) } });
       await modal.onSaved?.();
       close();
       notify(`${mode === 'receive' ? 'Stock received' : mode === 'damage' ? 'Damage recorded' : 'Waste recorded'} successfully.`)
@@ -1931,6 +1952,9 @@ function StockForm({ modal, close, token, notify, mode }) {
     <Field label="Quantity">
       <input type="number" min="1" max={mode !== 'receive' ? available || undefined : undefined} value={f.quantity} onChange={e => setF({ ...f, quantity: e.target.value })} />
     </Field>
+    {mode === 'receive' && <Field label="Supplier name">
+      <input value={f.supplierName} onChange={e => setF({ ...f, supplierName: e.target.value })} placeholder="Enter supplier or vendor name" />
+    </Field>}
     <Field label="Reference">
       <input value={f.reference} onChange={e => setF({ ...f, reference: e.target.value })} />
     </Field>
