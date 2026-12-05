@@ -43,7 +43,7 @@ const createAssignment = async ({
 
 
 // Get all assignments
-const findAllAssignments = async () => {
+const findAllAssignments = async (supervisorUserId = null) => {
 
     const result = await pool.query(
         `
@@ -66,8 +66,14 @@ const findAllAssignments = async () => {
         INNER JOIN sites s
             ON esa.site_id = s.id
 
+        WHERE ($1::integer IS NULL OR EXISTS (
+            SELECT 1 FROM supervisor_site_assignments ssa
+            WHERE ssa.site_id = esa.site_id
+              AND ssa.supervisor_user_id = $1
+        ))
         ORDER BY esa.id DESC
-        `
+        `,
+        [supervisorUserId]
     );
 
     return result.rows;
@@ -75,7 +81,7 @@ const findAllAssignments = async () => {
 
 
 // Get assignment by ID
-const findAssignmentById = async (id) => {
+const findAssignmentById = async (id, supervisorUserId = null) => {
 
     const result = await pool.query(
         `
@@ -99,10 +105,14 @@ const findAssignmentById = async (id) => {
             ON esa.site_id = s.id
 
         WHERE esa.id = $1
-
+          AND ($2::integer IS NULL OR EXISTS (
+            SELECT 1 FROM supervisor_site_assignments ssa
+            WHERE ssa.site_id = esa.site_id
+              AND ssa.supervisor_user_id = $2
+          ))
         LIMIT 1
         `,
-        [id]
+        [id, supervisorUserId]
     );
 
     return result.rows[0] || null;
@@ -261,6 +271,29 @@ const deleteAssignment = async (id) => {
 };
 
 
+const updateDailyRateOverrideForSupervisor = async (id, supervisorUserId, dailyRateOverride) => {
+    const result = await pool.query(
+        `UPDATE employee_site_assignments esa
+         SET daily_rate_override = $1
+         WHERE esa.id = $2
+           AND EXISTS (
+             SELECT 1 FROM supervisor_site_assignments ssa
+             WHERE ssa.site_id = esa.site_id
+               AND ssa.supervisor_user_id = $3
+           )
+           AND EXISTS (
+             SELECT 1 FROM employees e
+             WHERE e.id = esa.employee_id
+               AND e.payment_type = 'Daily Rate'
+           )
+         RETURNING esa.id`,
+        [dailyRateOverride, id, supervisorUserId]
+    );
+    if (!result.rows.length) return null;
+    return findAssignmentById(id, supervisorUserId);
+};
+
+
 module.exports = {
     createAssignment,
     findAllAssignments,
@@ -269,5 +302,6 @@ module.exports = {
     siteExists,
     findDuplicateAssignment,
     updateAssignment,
-    deleteAssignment
+    deleteAssignment,
+    updateDailyRateOverrideForSupervisor
 };
