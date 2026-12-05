@@ -1,90 +1,101 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Eye, FileText, Pencil, Plus, RefreshCw, ShieldCheck, Trash2 } from 'lucide-react';
-import { api, nice } from '../lib/api';
-import { modules, hasPermission, roleLabel } from '../config/modules';
-import Modal from '../components/Modal';
-import Empty from '../components/Empty';
+import { FileText, Printer, RefreshCw, ShieldCheck, X } from 'lucide-react';
+import { api } from '../lib/api';
+import { hasPermission, roleLabel } from '../config/modules';
+
+const money = value => `Rs. ${Number(value || 0).toLocaleString('en-PK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+const monthName = (year, month) => new Date(Number(year), Number(month) - 1, 1).toLocaleString('en-PK', { month: 'long', year: 'numeric' });
+
 export default function Payslips({ token, user, search = '' }) {
-  const module = modules.find(item => item.key === 'payslips');
-  const [rows, setRows] = useState([]), [loading, setLoading] = useState(true), [error, setError] = useState(''), [modal, setModal] = useState(null), [form, setForm] = useState({}), [saving, setSaving] = useState(false);
-  const canRead = hasPermission(user, module.key, 'read'), canWrite = !module.readOnly && hasPermission(user, module.key, 'write');
+  const [rows, setRows] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [selected, setSelected] = useState(null);
+
+  const canRead = hasPermission(user, 'payslips', 'read');
+
   async function load() {
     setLoading(true);
+    setError('');
     try {
-      const r = await api(module.base, { token });
-      const d = r?.data ?? r ?? [];
-      setRows(Array.isArray(d) ? d : (d?.rows || d?.items || d?.records || []));
-      setError('')
-    } catch (e) { setError(e.message) } finally { setLoading(false) }
+      const response = await api('/payslips', { token });
+      const data = response?.data ?? response;
+      setRows(Array.isArray(data) ? data : (data?.rows || data?.items || data?.records || []));
+    } catch (err) {
+      setError(err.message || 'Unable to load payslips.');
+    } finally {
+      setLoading(false);
+    }
   }
-  useEffect(() => { load() }, [module.key, token]);
-  const filtered = useMemo(() => rows.filter(r => JSON.stringify(r).toLowerCase().includes(search.toLowerCase())), [rows, search]);
-  const cols = useMemo(() => {
-    if (!rows.length) return module.fields.slice(0, 6).map(x => x[0]);
-    const preferred = module.fields.map(x => x[0]).filter(k => rows.some(r => r[k] !== undefined));
-    const extra = Object.keys(rows[0]).filter(k => !preferred.includes(k) && !['password_hash'].includes(k));
-    return [...preferred, ...extra].slice(0, 7)
-  }, [rows, module.fields]);
-  function openCreate() {
-    setForm(Object.fromEntries(module.fields.map(f => [f[0], f[3]?.[0] || ''])));
-    setModal({ mode: 'create' })
-  }
-  function openEdit(row) {
-    setForm(Object.fromEntries(module.fields.map(f => [f[0], row[f[0]] ?? ''])));
-    setModal({ mode: 'edit', id: row.id })
-  }
-  async function save() {
-    setSaving(true);
-    try {
-      const payload = { ...form };
-      module.fields.forEach(([k, , type]) => { if (payload[k] === '') delete payload[k]; else if (type === 'number') payload[k] = Number(payload[k]); else if (type === 'checkbox') payload[k] = Boolean(payload[k]) });
-      await api(modal.mode === 'edit' ? `${module.base}/${modal.id}` : module.base, { method: modal.mode === 'edit' ? 'PUT' : 'POST', body: payload, token });
-      setModal(null);
-      await load()
-    } catch (e) { setError(e.message) } finally { setSaving(false) }
-  }
-  async function remove(id) {
-    if (!confirm('Delete this record?')) return;
-    try {
-      await api(`${module.base}/${id}`, { method: 'DELETE', token });
-      await load()
-    } catch (e) { setError(e.message) }
-  }
-  if (!canRead) return <div className="page">
-    <div className="access-denied">
-      <ShieldCheck size={42} />
-      <h2>Access restricted</h2>
-      <p>Your <b>{roleLabel(user)}</b> role does not have access to {module.label.toLowerCase()}.</p>
+
+  useEffect(() => { load(); }, [token]);
+
+  const filtered = useMemo(() => rows.filter(row =>
+    JSON.stringify(row).toLowerCase().includes(String(search || '').toLowerCase())
+  ), [rows, search]);
+
+  if (!canRead) return <div className="page"><div className="access-denied">
+    <ShieldCheck size={42} /><h2>Access restricted</h2>
+    <p>Your <b>{roleLabel(user)}</b> role does not have permission to view payslips.</p>
+  </div></div>;
+
+  return <div className="page biz-page payslips-workspace">
+    <div className="biz-head">
+      <div><span className="eyebrow">PEOPLE & FINANCE</span><h2>Employee Payslips</h2>
+        <p className="muted">View and print payslips generated from approved and paid payroll periods.</p>
+      </div>
+      <button className="secondary" onClick={load} disabled={loading}><RefreshCw size={15}/> Refresh</button>
     </div>
+    {error && <div className="error" role="alert">{error}</div>}
+    {loading ? <div className="loading">Loading payslips…</div> : filtered.length ? <>
+      <div className="panel">
+        <div className="panel-head"><div><h3>Generated payslips</h3><p className="muted">{filtered.length} payslip{filtered.length === 1 ? '' : 's'} available</p></div></div>
+        <div className="biz-table"><table>
+          <thead><tr><th>Employee</th><th>Payroll month</th><th>Working days</th><th>Present</th><th>Absent</th><th>Net pay</th><th>Action</th></tr></thead>
+          <tbody>{filtered.map(row => <tr key={row.id}>
+            <td><b>{row.employee_name || `Employee #${row.employee_id}`}</b></td>
+            <td>{monthName(row.year, row.month)}</td>
+            <td>{row.working_days ?? '—'}</td><td>{row.present_days ?? '—'}</td><td>{row.absent_days ?? '—'}</td>
+            <td><b>{money(row.net_pay)}</b></td>
+            <td><button className="secondary small-btn" onClick={() => setSelected(row)}> <FileText size={14}/> View payslip</button></td>
+          </tr>)}</tbody>
+        </table></div>
+      </div>
+      {selected && <div className="panel payslip-detail-panel">
+        <div className="panel-head"><div><span className="eyebrow">PAYSLIP #{selected.id}</span><h3>{selected.employee_name || `Employee #${selected.employee_id}`}</h3>
+          <p className="muted">{monthName(selected.year, selected.month)} · {selected.payroll_status || 'Paid'}</p></div>
+          <div className="action-row"><button className="primary" onClick={() => window.print()}><Printer size={15}/> Print payslip</button>
+            <button className="icon-btn" aria-label="Close payslip" onClick={() => setSelected(null)}><X size={17}/></button></div>
+        </div>
+        <article className="payslip-print-area">
+          <div className="payslip-document-head"><div><span className="eyebrow">HR BUILDERS</span><h2>Employee Payslip</h2><p>{monthName(selected.year, selected.month)}</p></div><strong>PAID</strong></div>
+          <div className="payslip-employee"><div><span>Employee</span><b>{selected.employee_name || `Employee #${selected.employee_id}`}</b></div>
+            <div><span>Employee ID</span><b>{selected.employee_id ?? '—'}</b></div>
+            <div><span>Payroll period</span><b>{monthName(selected.year, selected.month)}</b></div>
+            <div><span>Generated on</span><b>{selected.generated_at ? new Date(selected.generated_at).toLocaleDateString('en-PK') : '—'}</b></div>
+          </div>
+          <h3>Attendance summary</h3>
+          <div className="payslip-attendance"><div><span>Working days</span><b>{selected.working_days ?? '—'}</b></div><div><span>Present days</span><b>{selected.present_days ?? '—'}</b></div><div><span>Absent days</span><b>{selected.absent_days ?? '—'}</b></div></div>
+          <h3>Salary breakdown</h3>
+          <div className="payslip-pay-row"><span>Gross salary</span><b>{money(selected.gross_salary)}</b></div>
+          <div className="payslip-pay-row"><span>Total deductions</span><b>{money(selected.total_deductions)}</b></div>
+          <div className="payslip-net-row"><span>Net pay</span><strong>{money(selected.net_pay)}</strong></div>
+          <p className="payslip-footnote">This payslip was generated by the HR Builders Construction Management System.</p>
+        </article>
+      </div>}
+    </> : <div className="panel dashboard-empty"><FileText size={24}/><h3>No payslips found</h3><p>Payslips will appear here after a payroll period is marked Paid.</p></div>}
+    <style>{`
+      .payslip-document-head{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #25364a;padding-bottom:18px;margin-bottom:20px}
+      .payslip-document-head h2{margin:6px 0}.payslip-document-head p{margin:0;color:#64748b}
+      .payslip-document-head>strong{border:1px solid #15803d;color:#15803d;padding:6px 12px;border-radius:6px}
+      .payslip-employee,.payslip-attendance{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:16px 0 24px}
+      .payslip-employee>div,.payslip-attendance>div{display:flex;flex-direction:column;gap:5px;padding:12px;background:#f8fafc;border-radius:8px}
+      .payslip-employee span,.payslip-attendance span{font-size:12px;color:#64748b}.payslip-print-area h3{margin:20px 0 10px}
+      .payslip-pay-row,.payslip-net-row{display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px solid #e2e8f0}
+      .payslip-net-row{font-size:18px;border-bottom:0;border-top:2px solid #25364a;margin-top:8px;padding-top:16px}
+      .payslip-footnote{margin-top:28px;color:#64748b;font-size:12px}
+      @media print{body *{visibility:hidden!important}.payslip-print-area,.payslip-print-area *{visibility:visible!important}.payslip-print-area{position:absolute!important;left:0!important;top:0!important;width:100%!important;padding:24px!important;background:white!important;color:#111827!important;box-shadow:none!important}.payslip-detail-panel{border:0!important;box-shadow:none!important}.payslip-detail-panel>.panel-head{display:none!important}}
+      @media(max-width:650px){.payslip-employee,.payslip-attendance{grid-template-columns:1fr}}
+    `}</style>
   </div>;
-  return <div className="page">
-    <div className="page-head">
-      <div>
-        <span className="eyebrow">{module.key.replaceAll('-', ' ').toUpperCase()}</span>
-        <h2>{module.label}</h2>
-        <p className="muted">Manage {module.label.toLowerCase()} connected to the CMS backend.</p>
-      </div>{canWrite && <button className="primary" onClick={openCreate}>
-        <Plus size={18} /> Add {module.label.replace(/s$/, '')}</button>}</div>{error && <div className="error">{error}</div>}<div className="panel table-panel">
-      <div className="table-tools">
-        <div className="result-count">{filtered.length} records</div>
-        <button className="secondary" onClick={load}>
-          <RefreshCw size={16} /> Refresh</button>
-      </div>{loading ? <div className="loading">Loading records…</div> : filtered.length ? <div className="table-wrap">
-        <table>
-          <thead>
-            <tr>{cols.map(c => <th key={c}>{c.replaceAll('_', ' ')}</th>)}{(canWrite || !module.readOnly) && <th>Actions</th>}</tr>
-          </thead>
-          <tbody>{filtered.map((r, i) => <tr key={r.id || i}>{cols.map(c => <td key={c}>{nice(r[c])}</td>)}{(canWrite || !module.readOnly) && <td>
-            <div className="row-actions">
-              <button className="icon-btn small">
-                <Eye size={15} />
-              </button>{canWrite && module.noEdit !== true && <button className="icon-btn small" onClick={() => openEdit(r)}>
-                <Pencil size={15} />
-              </button>}{canWrite && !module.noEdit && r.id && <button className="icon-btn small danger" onClick={() => remove(r.id)}>
-                <Trash2 size={15} />
-              </button>}</div>
-          </td>}</tr>)}</tbody>
-        </table>
-      </div> : <Empty icon={FileText} text="No records found. Add the first record to get started." />}</div>{modal && <Modal title={`${modal.mode === 'edit' ? 'Edit' : 'Add'} ${module.label}`} onClose={() => setModal(null)} onSave={save} saving={saving}>{module.fields.map(([key, label, type, opts]) => <label key={key} className={type === 'textarea' ? 'full-field' : ''}>{label}{type === 'textarea' ? <textarea value={form[key] ?? ''} onChange={e => setForm({ ...form, [key]: e.target.value })} rows="3" /> : type === 'select' ? <select value={form[key] ?? ''} onChange={e => setForm({ ...form, [key]: e.target.value })}>
-        <option value="">Select…</option>{opts.map(o => <option key={o}>{o}</option>)}</select> : type === 'checkbox' ? <input type="checkbox" checked={!!form[key]} onChange={e => setForm({ ...form, [key]: e.target.checked })} /> : <input type={type} value={form[key] ?? ''} onChange={e => setForm({ ...form, [key]: e.target.value })} />}</label>)}</Modal>}</div>
 }
