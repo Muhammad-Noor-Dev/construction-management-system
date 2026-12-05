@@ -1053,6 +1053,12 @@ td { font-size: 14px; }
 .dashboard-v2 .dashboard-low-stock-panel .panel-head h3 {
   color: #991b1b;
 }
+.dashboard-v2 .dashboard-low-stock-panel .dashboard-alert-list {
+  max-height: 160px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
 .dashboard-v2 .dashboard-low-stock-panel .dashboard-alert {
   padding: 13px 14px;
   border: 1px solid #f3caca;
