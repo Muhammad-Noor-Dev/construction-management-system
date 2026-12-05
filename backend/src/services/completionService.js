@@ -98,8 +98,27 @@ async function doStockOut(data,userId,type){
   }catch(e){await client.query('ROLLBACK');throw e;}finally{client.release();}
 }
 
+async function configuredGlobalLowStockThreshold(){
+  const result=await pool.query(
+    `SELECT setting_value FROM system_settings WHERE setting_key='global_low_stock_threshold' LIMIT 1`
+  );
+  const value=Number(result.rows[0]?.setting_value ?? 0);
+  return Number.isInteger(value) && value>=0 ? value : 0;
+}
+
 async function lowStock(){
-  return (await pool.query(`SELECT i.id,i.name,i.unit,i.threshold,COALESCE(SUM(ws.quantity),0)::INTEGER quantity FROM inventory_items i LEFT JOIN warehouse_stock ws ON ws.item_id=i.id GROUP BY i.id HAVING COALESCE(SUM(ws.quantity),0)<=i.threshold ORDER BY quantity ASC,i.name`)).rows;
+  const globalThreshold=await configuredGlobalLowStockThreshold();
+  return (await pool.query(`
+    SELECT i.id,i.name,i.unit,
+      GREATEST(i.threshold,$1)::INTEGER threshold,
+      i.threshold AS item_threshold,
+      COALESCE(SUM(ws.quantity),0)::INTEGER quantity
+    FROM inventory_items i
+    LEFT JOIN warehouse_stock ws ON ws.item_id=i.id
+    GROUP BY i.id
+    HAVING COALESCE(SUM(ws.quantity),0)<=GREATEST(i.threshold,$1)
+    ORDER BY quantity ASC,i.name
+  `,[globalThreshold])).rows;
 }
 
 async function projectReport(){
@@ -122,7 +141,17 @@ async function financialReport(){
 }
 
 async function materialReport(){
-  const stock=(await pool.query(`SELECT i.id,i.name,i.unit,i.threshold,COALESCE(SUM(ws.quantity),0)::INTEGER stock FROM inventory_items i LEFT JOIN warehouse_stock ws ON ws.item_id=i.id GROUP BY i.id ORDER BY i.name`)).rows;
+  const globalThreshold=await configuredGlobalLowStockThreshold();
+  const stock=(await pool.query(`
+    SELECT i.id,i.name,i.unit,
+      GREATEST(i.threshold,$1)::INTEGER threshold,
+      i.threshold AS item_threshold,
+      COALESCE(SUM(ws.quantity),0)::INTEGER stock
+    FROM inventory_items i
+    LEFT JOIN warehouse_stock ws ON ws.item_id=i.id
+    GROUP BY i.id
+    ORDER BY i.name
+  `,[globalThreshold])).rows;
   const consumption=(await pool.query(`SELECT s.id site_id,s.name site_name,i.id item_id,i.name item_name,smr.received_quantity,smr.estimated_consumption,smr.actual_consumption,smr.waste_quantity,(smr.received_quantity-smr.actual_consumption-smr.waste_quantity) unexplained_difference FROM site_material_records smr JOIN sites s ON s.id=smr.site_id JOIN inventory_items i ON i.id=smr.item_id ORDER BY s.name,i.name`)).rows;
   const movements=(await pool.query(`SELECT t.*,w.name warehouse_name,i.name item_name,s.name site_name,u.full_name recorded_by_name FROM inventory_transactions t JOIN warehouses w ON w.id=t.warehouse_id JOIN inventory_items i ON i.id=t.item_id LEFT JOIN sites s ON s.id=t.site_id LEFT JOIN users u ON u.id=t.recorded_by ORDER BY t.id DESC`)).rows;
   return {stock,consumption,movements,low_stock:await lowStock()};
