@@ -76,12 +76,14 @@ async function rejectIssuance(requestId,userId,reason){
 }
 
 async function receiveMaterial(data,userId){
+  const supplierName=String(data.supplierName||'').trim();
+  if(supplierName.length<2) throw new Error("Supplier name is required");
   const client=await pool.connect();
   try{await client.query('BEGIN');
     const stock=(await client.query(`SELECT * FROM warehouse_stock WHERE warehouse_id=$1 AND item_id=$2 FOR UPDATE`,[data.warehouseId,data.itemId])).rows[0];
     if(stock) await client.query(`UPDATE warehouse_stock SET quantity=quantity+$1,updated_at=CURRENT_TIMESTAMP WHERE id=$2`,[data.quantity,stock.id]);
     else await client.query(`INSERT INTO warehouse_stock(warehouse_id,item_id,quantity) VALUES($1,$2,$3)`,[data.warehouseId,data.itemId,data.quantity]);
-    const r=(await client.query(`INSERT INTO inventory_transactions(warehouse_id,item_id,transaction_type,quantity,reference,notes,recorded_by) VALUES($1,$2,'Stock In',$3,$4,$5,$6) RETURNING *`,[data.warehouseId,data.itemId,data.quantity,data.reference||null,data.notes||'Goods receipt',userId])).rows[0];
+    const r=(await client.query(`INSERT INTO inventory_transactions(warehouse_id,item_id,transaction_type,quantity,supplier_name,reference,notes,recorded_by) VALUES($1,$2,'Stock In',$3,$4,$5,$6,$7) RETURNING *`,[data.warehouseId,data.itemId,data.quantity,supplierName,data.reference||null,data.notes||'Goods receipt',userId])).rows[0];
     await client.query('COMMIT');return r;
   }catch(e){await client.query('ROLLBACK');throw e;}finally{client.release();}
 }
@@ -284,6 +286,25 @@ async function approvePayroll(periodId,userId){
   return approved;
  }catch(error){await client.query("ROLLBACK");throw error;}finally{client.release();}
 }
+async function rejectPayroll(periodId,userId,reason){
+ const rejectionReason=String(reason||'').trim();
+ if(!rejectionReason) throw new Error("Payroll rejection reason is required");
+ const client=await pool.connect();
+ try{
+  await client.query("BEGIN");
+  const period=(await client.query("SELECT * FROM payroll_periods WHERE id=$1 FOR UPDATE",[periodId])).rows[0];
+  if(!period) throw new Error("Payroll period not found");
+  if(!["Prepared","Under Review"].includes(period.status)) throw new Error("Only Prepared or Under Review payroll can be rejected");
+  const recordCount=Number((await client.query("SELECT COUNT(*)::INTEGER AS count FROM payroll_records WHERE payroll_period_id=$1",[periodId])).rows[0].count);
+  if(recordCount===0) throw new Error("Payroll cannot be rejected because it has no employee records");
+  const rejected=(await client.query(
+   "UPDATE payroll_periods SET status='Draft',rejection_reason=$1,approved_by=NULL,approved_at=NULL,updated_at=CURRENT_TIMESTAMP WHERE id=$2 RETURNING *",
+   [rejectionReason,periodId]
+  )).rows[0];
+  await client.query("COMMIT");
+  return rejected;
+ }catch(error){await client.query("ROLLBACK");throw error;}finally{client.release();}
+}
 async function payPayroll(periodId){
  const client=await pool.connect(); try{await client.query('BEGIN');
   const p=(await client.query(`SELECT * FROM payroll_periods WHERE id=$1 FOR UPDATE`,[periodId])).rows[0]; if(!p)throw new Error("Payroll period not found"); if(p.status!=="Approved")throw new Error("Only approved payroll can be marked Paid");
@@ -308,4 +329,4 @@ async function siteConsumption(siteId){
  return (await pool.query(`SELECT smr.*,i.name item_name,i.unit,(smr.received_quantity-smr.actual_consumption-smr.waste_quantity) unexplained_difference FROM site_material_records smr JOIN inventory_items i ON i.id=smr.item_id WHERE smr.site_id=$1 ORDER BY i.name`,[siteId])).rows;
 }
 
-module.exports={clientStatement,contractorStatement,createInvoice,recordClientPayment,approveIssuance,rejectIssuance,receiveMaterial,damageMaterial,wasteMaterial,lowStock,projectReport,financialReport,materialReport,generatePayroll,approvePayroll,payPayroll,payrollReport,dashboard,siteConsumption};
+module.exports={clientStatement,contractorStatement,createInvoice,recordClientPayment,approveIssuance,rejectIssuance,receiveMaterial,damageMaterial,wasteMaterial,lowStock,projectReport,financialReport,materialReport,generatePayroll,approvePayroll,rejectPayroll,payPayroll,payrollReport,dashboard,siteConsumption};
