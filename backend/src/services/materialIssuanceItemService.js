@@ -3,7 +3,7 @@ const repository =
 
 
 // CREATE
-const createItem = async (data) => {
+const createItem = async (data, userId) => {
 
     // Check request
     const request =
@@ -19,6 +19,9 @@ const createItem = async (data) => {
         );
     }
 
+    if (Number(request.requested_by) !== Number(userId)) {
+        throw new Error("You can only add items to your own material request");
+    }
 
     // Items can be added only while the request is still a Draft.
     if (request.status !== "Draft") {
@@ -112,7 +115,8 @@ const getItemById = async (
 
 // DELETE
 const deleteItem = async (
-    id
+    id,
+    userId
 ) => {
 
     const existingItem =
@@ -140,6 +144,9 @@ const deleteItem = async (
         );
     }
 
+    if (Number(request.requested_by) !== Number(userId)) {
+        throw new Error("You can only remove items from your own material request");
+    }
 
     // Items can be removed only while the request is still a Draft.
     if (request.status !== "Draft") {
