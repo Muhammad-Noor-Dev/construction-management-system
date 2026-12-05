@@ -295,5 +295,5 @@ module.exports = {
     findDuplicatePeriod,
     userExists,
     updatePayrollPeriod,
-    deletePayrollPeriod
+    deleteDraftPayrollPeriod
 };
