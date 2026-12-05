@@ -96,6 +96,10 @@ const updateUser = async (
         isActive
     } = data;
 
+    if (existing.role_name === "Admin" && isActive === false) {
+        throw new Error("Admin accounts cannot be disabled.");
+    }
+
 
     const emailExists =
         await repository.findUserByEmail(
@@ -169,6 +173,10 @@ const deactivateUser = async (id) => {
         );
     }
 
+
+    if (existing.role_name === "Admin") {
+        throw new Error("Admin accounts cannot be disabled.");
+    }
 
     return repository.deactivateUser(id);
 };
