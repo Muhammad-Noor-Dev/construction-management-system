@@ -13,9 +13,10 @@ const createRequest = async ({
         INSERT INTO material_issuance_requests (
             site_id,
             warehouse_id,
-            requested_by
+            requested_by,
+            status
         )
-        VALUES ($1, $2, $3)
+        VALUES ($1, $2, $3, 'Draft')
 
         RETURNING
             id,
