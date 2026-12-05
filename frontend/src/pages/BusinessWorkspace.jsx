@@ -945,16 +945,72 @@ function GenericHome({ token, user, title, icon: Icon, endpoint, setModal, notif
     {loading ? <div className="loading">Loading…</div> : <div className="biz-grid">{rows.slice(0, 40).map((r, i) => <Card key={r.id || i} icon={Icon} title={r.name || r.full_name || r.status || `Record ${i + 1}`} subtitle={r.description || r.email || r.role_name || r.role || ''} meta={Object.entries(r).filter(([k]) => !['id', 'password_hash', 'password'].includes(k)).slice(0, 2).map(([k, v]) => `${k.replaceAll('_', ' ')}: ${nice(v)}`)} actions={title === 'Administration' && user?.role === 'Admin' && r.id ? <><button className="secondary small-btn" onClick={() => setModal?.({ type: 'userAccount', user: r, onCreated: reload })}>Edit account</button>{(r.role_name || r.role) === 'Admin' && (r.is_active ?? r.isActive ?? true) ? <span className="muted">Protected Admin account</span> : <button className="secondary small-btn" onClick={async () => { try { const isActive = r.is_active ?? r.isActive ?? true; await api(`/users/${r.id}`, { method: 'PUT', token, body: { fullName: r.full_name || r.fullName, email: r.email, roleId: Number(r.role_id ?? r.roleId), isActive: !isActive } }); await reload() } catch (e) { notify?.(`Account status was not changed: ${e.message}`) } }}>{(r.is_active ?? r.isActive ?? true) ? 'Disable login' : 'Enable login'}</button>}</> : null} />)}</div>}
   </div>
 }
+function GlobalLowStockThreshold({ token, notify, onSaved }) {
+  const [value, setValue] = useState('0');
+  const [exists, setExists] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  useEffect(() => {
+    let live = true;
+    (async () => {
+      try {
+        const result = unwrap(await api('/system-settings/key/global_low_stock_threshold', { token }));
+        if (live && result) {
+          setValue(String(result.setting_value ?? '0'));
+          setExists(true);
+        }
+      } catch (e) {
+        if (live && !/404|not found/i.test(e.message || '')) notify(`Could not load the global low-stock threshold: ${e.message}`);
+      } finally { if (live) setLoading(false); }
+    })();
+    return () => { live = false; };
+  }, [token, notify]);
+  const save = async () => {
+    const parsed = Number(value);
+    if (!Number.isInteger(parsed) || parsed < 0) {
+      notify('Enter a whole number greater than or equal to zero.');
+      return;
+    }
+    setSaving(true);
+    try {
+      const body = {
+        setting_key: 'global_low_stock_threshold',
+        setting_value: String(parsed),
+        description: 'Global minimum stock level used for low-stock alerts. The higher of this value and an item’s own threshold is applied.'
+      };
+      await api(exists
+        ? '/system-settings/key/global_low_stock_threshold'
+        : '/system-settings', {
+        method: exists ? 'PUT' : 'POST', token, body
+      });
+      setExists(true);
+      await onSaved?.();
+      notify('Global low-stock threshold saved. Dashboard alerts and material reports will use it immediately.');
+    } catch (e) { notify(`Threshold was not saved: ${e.message}`); }
+    finally { setSaving(false); }
+  };
+  return <section className="panel" style={{ marginBottom: 20 }}>
+    <div className="panel-head"><div><span className="eyebrow">INVENTORY CONFIGURATION</span><h3>Global low-stock threshold</h3><p className="muted">A system-wide minimum alert level. Each item keeps its own threshold; the system uses whichever threshold is higher.</p></div></div>
+    <div className="form-grid">
+      <Field label="Global minimum quantity (0 disables the global override)">
+        <input type="number" min="0" step="1" value={value} disabled={loading || saving} onChange={e => setValue(e.target.value)} />
+      </Field>
+      <div className="modal-actions"><FormButton primary onClick={save}>{saving ? 'Saving…' : 'Save threshold'}</FormButton></div>
+    </div>
+  </section>;
+}
+
 function SettingsHome({ token, user, search, setModal, notify }) {
   const state = useRows('/system-settings', token);
-  const filtered = state.rows.filter(row => JSON.stringify(row).toLowerCase().includes(String(search || '').toLowerCase()));
+  const filtered = state.rows.filter(row => row.setting_key !== 'global_low_stock_threshold' && JSON.stringify(row).toLowerCase().includes(String(search || '').toLowerCase()));
   if (!hasPermission(user, 'settings', 'read')) return <div className="page biz-page"><div className="access-denied"><h2>Access restricted</h2><p>System settings are available to administrators only.</p></div></div>;
   return <div className="page biz-page">
     <WorkspaceHeader eyebrow="ADMINISTRATION" title="System Settings" action={<div className="head-actions"><button className="primary" onClick={() => setModal({ type: 'systemSetting', onSaved: state.reload })}><Plus size={16} /> Add setting</button><button className="secondary" onClick={state.reload}>Refresh</button></div>}>
-      <p className="muted">Create and maintain system-wide configuration entries using a unique setting key, value, and description.</p>
+      <p className="muted">Configure system-wide behaviour. Saved configuration is read by the backend when alerts and reports are requested.</p>
     </WorkspaceHeader>
+    <GlobalLowStockThreshold token={token} notify={notify} onSaved={state.reload} />
     {state.error && <div className="error">Could not load system settings: {state.error}</div>}
-    {state.loading ? <div className="loading">Loading system settings…</div> : filtered.length ? <div className="biz-grid">{filtered.map(row => <Card key={row.id} icon={Settings} title={row.setting_key} subtitle={row.description || 'No description'} meta={[`Value: ${row.setting_value ?? ''}`, row.updated_by_name ? `Updated by: ${row.updated_by_name}` : 'Not yet attributed']} actions={<><button className="secondary small-btn" onClick={() => setModal({ type: 'systemSetting', setting: row, onSaved: state.reload })}>Edit</button><button className="secondary small-btn" onClick={async () => { if (!window.confirm('Delete this system setting?')) return; try { await api(`/system-settings/key/${encodeURIComponent(row.setting_key)}`, { method: 'DELETE', token }); await state.reload(); notify('System setting deleted.'); } catch (e) { notify(`Setting was not deleted: ${e.message}`); } }}>Delete</button></>} />)}</div> : <div className="inline-empty">No system settings have been configured yet. Add a setting to begin managing system-wide configuration.</div>}
+    {state.loading ? <div className="loading">Loading system settings…</div> : filtered.length ? <div className="biz-grid">{filtered.map(row => <Card key={row.id} icon={Settings} title={row.setting_key} subtitle={row.description || 'No description'} meta={[`Value: ${row.setting_value ?? ''}`, row.updated_by_name ? `Updated by: ${row.updated_by_name}` : 'Not yet attributed']} actions={<><button className="secondary small-btn" onClick={() => setModal({ type: 'systemSetting', setting: row, onSaved: state.reload })}>Edit</button><button className="secondary small-btn" onClick={async () => { if (!window.confirm('Delete this system setting?')) return; try { await api(`/system-settings/key/${encodeURIComponent(row.setting_key)}`, { method: 'DELETE', token }); await state.reload(); notify('System setting deleted.'); } catch (e) { notify(`Setting was not deleted: ${e.message}`); } }}>Delete</button></>} />)}</div> : <div className="inline-empty">No additional system settings have been configured.</div>}
   </div>;
 }
 
