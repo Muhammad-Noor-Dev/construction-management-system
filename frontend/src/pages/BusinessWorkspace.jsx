@@ -751,7 +751,7 @@ function WarehouseDetail({ token, user, id, back, setModal, notify }) {
             <td>{t.supplier_name || '—'}</td>
             <td>{t.reference || '—'}</td>
             <td>{t.site_name || '—'}</td>
-            <td>{t.created_at?.slice(0, 10) || '—'}</td>
+            <td>{t.transaction_date?.slice(0, 10) || t.created_at?.slice(0, 10) || '—'}</td>
           </tr>)}</tbody>
         </table>
       </div>
@@ -1932,7 +1932,7 @@ function StockForm({ modal, close, token, notify, mode }) {
   const available = Number(stock.find(x => Number(x.warehouse_id) === Number(modal.warehouseId) && Number(x.item_id) === Number(f.itemId))?.quantity || 0);
   const endpoint = mode === 'receive' ? '/completion/inventory/receive' : `/completion/inventory/${mode}`;
   const save = async () => {
-    if (!f.itemId || !Number.isFinite(Number(f.quantity)) || Number(f.quantity) <= 0) { notify('Select an item and enter a quantity greater than zero.'); return; }
+    if (!f.itemId || !Number.isInteger(Number(f.quantity)) || Number(f.quantity) <= 0) { notify('Select an item and enter a positive whole-number quantity.'); return; }
     if (mode === 'receive' && f.supplierName.trim().length < 2) { notify('Enter the supplier name.'); return; }
     if (mode !== 'receive' && Number(f.quantity) > available) { notify(`Quantity exceeds available stock (${available}).`); return; }
     setSaving(true);
