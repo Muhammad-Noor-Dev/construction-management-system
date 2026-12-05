@@ -2,6 +2,16 @@ const attendanceRepository =
     require("../repositories/attendanceRepository");
 
 
+// Attendance must not be recorded for a future date.
+const validateAttendanceDate = (attendanceDate) => {
+    const today = new Date().toISOString().slice(0, 10);
+
+    if (attendanceDate > today) {
+        throw new Error("Attendance date cannot be in the future");
+    }
+};
+
+
 // Create attendance
 const createAttendance = async (data) => {
 
@@ -12,6 +22,9 @@ const createAttendance = async (data) => {
         status,
         recordedBy
     } = data;
+
+
+    validateAttendanceDate(attendanceDate);
 
 
     // Check employee
@@ -136,6 +149,9 @@ const updateAttendance = async (id, data) => {
         status,
         recordedBy
     } = data;
+
+
+    validateAttendanceDate(attendanceDate);
 
 
     // Check employee
