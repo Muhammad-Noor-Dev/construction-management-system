@@ -39,7 +39,7 @@ const getAllProjects = async (req, res) => {
     try {
 
         const projects =
-            await projectService.getAllProjects();
+            await projectService.getAllProjects(req.user);
 
 
         return res.status(200).json({
@@ -84,7 +84,7 @@ const getProjectById = async (req, res) => {
 
 
         const project =
-            await projectService.getProjectById(id);
+            await projectService.getProjectById(id, req.user);
 
 
         return res.status(200).json({
