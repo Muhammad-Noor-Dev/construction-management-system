@@ -75,7 +75,7 @@ export default function App() {
   }
   if (!token || !user) return <Login onLogin={login} sessionExpired={sessionExpired} />;
   const active = route.root;
-  const title = { dashboard: 'Dashboard', attendance: 'Attendance', issuances: 'Material Requests', projects: 'Projects', clients: 'Clients', contractors: 'Contractors', workforce: 'Workforce', inventory: 'Inventory', warehouses: 'Warehouses', finance: 'Payments', payroll: 'Payroll', reports: 'Reports', admin: 'Administration', audit: 'Audit logs' }[active] || 'CMS Workspace';
+  const title = { dashboard: 'Dashboard', attendance: 'Attendance', issuances: 'Material Requests', projects: 'Projects', clients: 'Clients', contractors: 'Contractors', workforce: 'Workforce', inventory: 'Inventory', warehouses: 'Warehouses', finance: 'Payments', payroll: 'Payroll', payslips: 'Payslips', reports: 'Reports', admin: 'Administration', audit: 'Audit logs' }[active] || 'CMS Workspace';
   return <div className="app">
     <Sidebar active={active} setActive={k => go(k)} user={user} onLogout={logout} collapsed={collapsed} setCollapsed={setCollapsed} />
     <main className="main">
