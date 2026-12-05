@@ -28,6 +28,7 @@ router.use(authenticate);
 // CREATE REQUEST
 router.post(
     "/",
+    authorizeRoles("Supervisor"),
     validate(
         createMaterialIssuanceRequestSchema
     ),
