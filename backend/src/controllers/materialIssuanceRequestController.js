@@ -48,6 +48,25 @@ const createRequest = async (
 };
 
 
+// SUBMIT DRAFT REQUEST
+const submitRequest = async (req, res) => {
+    try {
+        const request = await service.submitRequest(req.params.id, req.user.userId);
+        return res.status(200).json({
+            success: true,
+            message: "Material request submitted for approval",
+            data: request
+        });
+    } catch (error) {
+        const notFound = error.message.includes("not found");
+        return res.status(notFound ? 404 : 400).json({
+            success: false,
+            message: error.message
+        });
+    }
+};
+
+
 // GET ALL
 const getAllRequests = async (
     req,
@@ -301,6 +320,7 @@ const rejectRequest = async (
 
 module.exports = {
     createRequest,
+    submitRequest,
     getAllRequests,
     getRequestById,
     approveRequest,
