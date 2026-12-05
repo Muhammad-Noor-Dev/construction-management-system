@@ -1028,13 +1028,16 @@ function AuditHome({ token, user, search = '' }) {
 function ReportsHome({ token, user }) {
   const allowedTabs = ({ Admin: ['projects','finance','materials','payroll'], Management: ['projects','finance','materials','payroll'], Accounts: ['finance','payroll'], 'Project Manager': ['projects','materials'] })[user?.role] || [];
   const [tab, setTab] = useState(user?.role === 'Accounts' ? 'finance' : 'projects');
+  const [selectedProjectId, setSelectedProjectId] = useState('');
   useEffect(() => { if (!allowedTabs.includes(tab) && allowedTabs.length) setTab(allowedTabs[0]); }, [user?.role, tab]);
   const endpoint = { projects: '/completion/reports/projects', finance: '/completion/reports/financial', materials: '/completion/reports/materials', payroll: '/completion/reports/payroll' }[tab];
   const active = useRows(endpoint, token);
   const projectRows = tab === 'projects' ? active.rows : [];
-  const totalBudget = projectRows.reduce((a, x) => a + Number(x.budget || 0), 0);
-  const totalActual = projectRows.reduce((a, x) => a + Number(x.actual_cost || 0), 0);
-  const statusCounts = ['Active', 'On Hold', 'Completed', 'Delayed'].map(status => ({ status, count: projectRows.filter(p => p.status === status).length }));
+  const selectedProject = projectRows.find(project => String(project.id) === selectedProjectId) || null;
+  const visibleProjectRows = selectedProject ? [selectedProject] : projectRows;
+  const totalBudget = visibleProjectRows.reduce((a, x) => a + Number(x.budget || 0), 0);
+  const totalActual = visibleProjectRows.reduce((a, x) => a + Number(x.actual_cost || 0), 0);
+  const statusCounts = ['Active', 'On Hold', 'Completed', 'Delayed'].map(status => ({ status, count: visibleProjectRows.filter(p => p.status === status).length }));
   const maxStatus = Math.max(1, ...statusCounts.map(x => x.count));
   const financialData = tab === 'finance' && active.data && !Array.isArray(active.data) ? active.data : {};
   const materialData = tab === 'materials' && active.data && !Array.isArray(active.data) ? active.data : {};
@@ -1051,6 +1054,14 @@ function ReportsHome({ token, user }) {
     {reportError && <div className="error">{reportError}</div>}
     {active.loading && <div className="loading">Loading {tab} report…</div>}
     {tab === 'projects' && !active.loading && <>
+      <div className="report-project-filter">
+        <label htmlFor="report-project-select">Project report</label>
+        <select id="report-project-select" value={selectedProjectId} onChange={event => setSelectedProjectId(event.target.value)}>
+          <option value="">All projects</option>
+          {projectRows.map(project => <option key={project.id} value={String(project.id)}>{project.name}</option>)}
+        </select>
+        <span>{selectedProject ? `Showing the detailed report for ${selectedProject.name}.` : 'Choose a project to view its individual report, or keep All projects for the portfolio summary.'}</span>
+      </div>
       <div className="stats-grid biz-stats">
         <Stat label="Projects" value={projectRows.length} />
         <Stat label="Total budget" value={money(totalBudget)} />
@@ -1062,10 +1073,10 @@ function ReportsHome({ token, user }) {
           <div className="report-bars">{statusCounts.map(x => <div className="report-bar-row" key={x.status}><div><span>{x.status}</span><b>{x.count}</b></div><div className="report-bar-track"><i style={{width:`${(x.count/maxStatus)*100}%`}} /></div></div>)}</div>
         </Section>
         <Section title="Budget vs actual cost" eyebrow="COST CONTROL">
-          {projectRows.length ? <div className="report-bars">{projectRows.slice(0,8).map(x => { const b=Number(x.budget||0), a=Number(x.actual_cost||0), max=Math.max(1,b,a); return <div className="report-bar-row" key={x.id}><div><span>{x.name}</span><small>{money(a)} actual / {money(b)} budget</small></div><div className="report-bar-track"><i style={{width:`${Math.min(100,a/max*100)}%`}} /></div></div>})}</div> : <div className="inline-empty">Project data will appear here once projects exist.</div>}
+          {visibleProjectRows.length ? <div className="report-bars cost-control-report">{visibleProjectRows.slice(0,8).map(x => { const b=Number(x.budget||0), a=Number(x.actual_cost||0), max=Math.max(1,b,a); return <div className="report-bar-row cost-control-report-row" key={x.id}><div className="cost-control-report-label"><span>{x.name}</span><small>{money(a)} actual / {money(b)} budget</small></div><div className="report-bar-track"><i style={{width:`${Math.min(100,a/max*100)}%`}} /></div><b className="cost-control-report-percent">{b ? `${(a/b*100).toFixed(1)}% used` : 'No budget'}</b></div>})}</div> : <div className="inline-empty">Project data will appear here once projects exist.</div>}
         </Section>
       </div>
-      <Section title="Project details" eyebrow="DETAILED REPORT"><div className="biz-table"><table><thead><tr><th>Project</th><th>Status</th><th>Completion</th><th>Sites</th><th>Budget</th><th>Actual cost</th><th>Variance</th></tr></thead><tbody>{projectRows.map(x=><tr key={x.id}><td>{x.name}</td><td>{x.status}</td><td>{Number(x.completion_percentage||0)}%</td><td>{x.sites ?? 0}</td><td>{money(x.budget)}</td><td>{money(x.actual_cost)}</td><td>{money(x.variance)}</td></tr>)}</tbody></table></div>{!projectRows.length && <div className="inline-empty">No project report data returned.</div>}</Section>
+      <Section title="Project details" eyebrow="DETAILED REPORT"><div className="biz-table"><table><thead><tr><th>Project</th><th>Status</th><th>Completion</th><th>Sites</th><th>Budget</th><th>Actual cost</th><th>Variance</th></tr></thead><tbody>{visibleProjectRows.map(x=><tr key={x.id}><td>{x.name}</td><td>{x.status}</td><td>{Number(x.completion_percentage||0)}%</td><td>{x.sites ?? 0}</td><td>{money(x.budget)}</td><td>{money(x.actual_cost)}</td><td>{money(x.variance)}</td></tr>)}</tbody></table></div>{!projectRows.length && <div className="inline-empty">No project report data returned.</div>}</Section>
     </>}
     {tab === 'finance' && !active.loading && <>
       <div className="stats-grid biz-stats"><Stat label="Client receipts" value={money(financialData.revenue)} /><Stat label="Contractor payments" value={money(financialData.contractor_payments)} /><Stat label="Outstanding dues" value={money(financialData.outstanding_dues)} tone="danger" /></div>
