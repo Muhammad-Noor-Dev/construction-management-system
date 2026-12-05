@@ -118,15 +118,17 @@ const createProject = async (data, userId) => {
 };
 
 
-const getAllProjects = async () => {
-    return await projectRepository.findAllProjects();
+const getAllProjects = async (user) => {
+    const supervisorUserId = user?.role === "Supervisor" ? user.userId : null;
+    return await projectRepository.findAllProjects(supervisorUserId);
 };
 
 
-const getProjectById = async (id) => {
+const getProjectById = async (id, user) => {
+    const supervisorUserId = user?.role === "Supervisor" ? user.userId : null;
 
     const project =
-        await projectRepository.findProjectById(id);
+        await projectRepository.findProjectById(id, supervisorUserId);
 
 
     if (!project) {
