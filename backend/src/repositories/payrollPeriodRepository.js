@@ -254,22 +254,37 @@ const updatePayrollPeriod = async (
 
 
 // Delete payroll period
-const deletePayrollPeriod = async (id) => {
-
-    const result = await pool.query(
-        `
-        DELETE FROM payroll_periods
-        WHERE id = $1
-        RETURNING
-            id,
-            year,
-            month,
-            status
-        `,
-        [id]
-    );
-
-    return result.rows[0] || null;
+const deleteDraftPayrollPeriod = async (id) => {
+    const client = await pool.connect();
+    try {
+        await client.query("BEGIN");
+        const period = (await client.query(
+            `SELECT id, year, month, status FROM payroll_periods WHERE id = $1 FOR UPDATE`,
+            [id]
+        )).rows[0];
+        if (!period) throw new Error("Payroll period not found");
+        if (period.status !== "Draft") {
+            throw new Error("Only Draft payroll periods can be cancelled.");
+        }
+        const records = (await client.query(
+            `SELECT COUNT(*)::INTEGER AS count FROM payroll_records WHERE payroll_period_id = $1`,
+            [id]
+        )).rows[0].count;
+        if (Number(records) > 0) {
+            throw new Error("This Draft payroll contains employee records. Regenerate or review it before cancellation; records were not deleted.");
+        }
+        const deleted = (await client.query(
+            `DELETE FROM payroll_periods WHERE id = $1 RETURNING id, year, month, status`,
+            [id]
+        )).rows[0];
+        await client.query("COMMIT");
+        return deleted;
+    } catch (error) {
+        await client.query("ROLLBACK");
+        throw error;
+    } finally {
+        client.release();
+    }
 };
 
 
