@@ -5,9 +5,9 @@ const roots = [
   ['Delivery', [['projects', 'Projects', Building2], ['clients', 'Clients', Users], ['contractors', 'Contractors', HardHat], ['workforce', 'Workforce', UserRound]]],
   ['Materials', [['inventory', 'Inventory', Boxes], ['warehouses', 'Warehouses', Truck]]],
   ['Finance', [['finance', 'Payments', CircleDollarSign], ['payroll', 'Payroll', WalletCards], ['payslips', 'Payslips', FileText], ['reports', 'Reports', FileBarChart2]]],
-  ['Administration', [['admin', 'Administration', Settings], ['audit', 'Audit logs', ShieldCheck]]]
+  ['Administration', [['admin', 'Administration', Settings], ['settings', 'System Settings', Settings], ['audit', 'Audit logs', ShieldCheck]]]
 ];
-const permissionMap = { audit: 'audit', projects: 'projects', clients: 'clients', contractors: 'contractors', workforce: 'employees', inventory: 'items', warehouses: 'warehouses', finance: 'client-payments', payroll: 'payroll-periods', payslips: 'payslips', reports: 'reports', admin: 'users' };
+const permissionMap = { audit: 'audit', projects: 'projects', clients: 'clients', contractors: 'contractors', workforce: 'employees', inventory: 'items', warehouses: 'warehouses', finance: 'client-payments', payroll: 'payroll-periods', payslips: 'payslips', reports: 'reports', admin: 'users', settings: 'settings' };
 export default function Sidebar({ active, setActive, user, onLogout, collapsed, setCollapsed }) {
   return <aside className={collapsed ? 'sidebar collapsed' : 'sidebar'}>
     <div className="side-top">
