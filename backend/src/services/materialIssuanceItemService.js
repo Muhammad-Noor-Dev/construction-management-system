@@ -20,9 +20,8 @@ const createItem = async (data) => {
     }
 
 
-    // Only Pending requests can be modified
-    if (request.status !== "Pending") {
-
+    // Items can be added only while the request is still a Draft.
+    if (request.status !== "Draft") {
         throw new Error(
             `Cannot add items to a ${request.status.toLowerCase()} request`
         );
@@ -142,9 +141,8 @@ const deleteItem = async (
     }
 
 
-    // Only Pending requests can be modified
-    if (request.status !== "Pending") {
-
+    // Items can be removed only while the request is still a Draft.
+    if (request.status !== "Draft") {
         throw new Error(
             `Cannot remove items from a ${request.status.toLowerCase()} request`
         );
