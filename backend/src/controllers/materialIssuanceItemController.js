@@ -12,7 +12,8 @@ const createItem = async (
 
         const item =
             await service.createItem(
-                req.body
+                req.body,
+                req.user.userId
             );
 
 
@@ -244,7 +245,7 @@ const deleteItem = async (
 
 
         const item =
-            await service.deleteItem(id);
+            await service.deleteItem(id, req.user.userId);
 
 
         return res.status(200).json({
