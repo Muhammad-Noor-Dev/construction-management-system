@@ -14,7 +14,7 @@ router.get("/reports/payroll",role("Admin","Management","Accounts"),c.payrollRep
 router.get("/clients/:id/statement",role("Admin","Management","Accounts"),c.clientStatement);
 router.get("/contractors/:id/statement",role("Admin","Management","Accounts","Project Manager"),c.contractorStatement);
 router.get("/sites/:id/material-consumption",role("Admin","Management","Project Manager","Supervisor","Store Manager"),c.siteConsumption);
-router.get("/inventory/low-stock",role("Admin","Management","Store Manager"),c.lowStock);
+router.get("/inventory/low-stock",role("Admin","Management","Project Manager","Supervisor","Store Manager"),c.lowStock);
 router.post("/invoices",role("Admin","Accounts"),validate(invoiceSchema),c.createInvoice);
 router.post("/client-payments",role("Admin","Accounts"),validate(paymentSchema),c.recordClientPayment);
 router.post("/issuances/:id/approve",role("Admin","Store Manager"),c.approveIssuance);
