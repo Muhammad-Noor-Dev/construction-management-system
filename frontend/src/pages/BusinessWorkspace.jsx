@@ -738,6 +738,7 @@ function WarehouseDetail({ token, user, id, back, setModal, notify }) {
               <th>Item</th>
               <th>Type</th>
               <th>Qty</th>
+              <th>Supplier</th>
               <th>Reference</th>
               <th>Site</th>
               <th>Date</th>
@@ -747,6 +748,7 @@ function WarehouseDetail({ token, user, id, back, setModal, notify }) {
             <td>{t.item_name || items.find(i => Number(i.id) === Number(t.item_id))?.name || 'Item'}</td>
             <td>{t.transaction_type}</td>
             <td>{t.quantity}</td>
+            <td>{t.supplier_name || '—'}</td>
             <td>{t.reference || '—'}</td>
             <td>{t.site_name || '—'}</td>
             <td>{t.created_at?.slice(0, 10) || '—'}</td>
@@ -872,7 +874,7 @@ function MaterialRequestsHome({ token, user, notify }) {
     } finally { setBusy(null); }
   }
   const all = requests.rows;
-  return <div className="page biz-page"><WorkspaceHeader eyebrow="INVENTORY WORKFLOW" title="Material requests" action={<div className="head-actions"><ViewToggle value={viewMode} onChange={setViewMode}/><button className="secondary" onClick={() => Promise.all([requests.reload(),itemsState.reload()])}>Refresh</button></div>}><p className="muted">Requests stay Pending until an authorized Store Manager or Admin approves them. Approval deducts warehouse stock and records the site issue; rejection leaves stock unchanged.</p></WorkspaceHeader>
+  return <div className="page biz-page"><WorkspaceHeader eyebrow="INVENTORY WORKFLOW" title="Material requests" action={<div className="head-actions"><ViewToggle value={viewMode} onChange={setViewMode}/><button className="secondary" onClick={() => Promise.all([requests.reload(),itemsState.reload()])}>Refresh</button></div>}><p className="muted">New requests remain Draft while items are added. Submission checks warehouse availability before placing the request in the Pending approval queue. Approval checks stock again, deducts it, and records the site issue; rejection leaves stock unchanged.</p></WorkspaceHeader>
     {(requests.error || itemsState.error) && <div className="error">{requests.error || itemsState.error}</div>}
     {requests.loading || itemsState.loading ? <div className="loading">Loading material requests…</div> : all.length ? <div className={viewMode === 'grid' ? 'biz-grid' : 'biz-list'}>{all.map(r=>{const lines=items.filter(x=>Number(x.request_id)===Number(r.id));return <Card key={r.id} icon={Package} title={`Request #${r.id}`} subtitle={`${r.site_name || `Site #${r.site_id}`} · ${r.warehouse_name || `Warehouse #${r.warehouse_id}`}`} meta={[r.status || 'Pending', `Requested by ${r.requester_name || 'staff'}`, ...lines.map(x=>`${x.item_name}: ${x.quantity} ${x.item_unit || 'units'}`), ...(r.rejection_reason ? [`Reason: ${r.rejection_reason}`] : [])]} actions={canApprove && r.status === 'Pending' ? <div className="action-row"><button className="secondary small-btn" disabled={busy===r.id} onClick={()=>review(r,'reject')}>Reject</button><button className="primary small-btn" disabled={busy===r.id || !lines.length} onClick={()=>review(r,'approve')}>{busy===r.id?'Processing…':'Approve & issue'}</button></div> : user?.role === 'Supervisor' && r.status === 'Draft' ? <button className="primary small-btn" disabled={busy===r.id || !lines.length} onClick={()=>submitDraft(r)}>{busy===r.id?'Checking stock…':'Submit for approval'}</button> : null}/>})}</div> : <div className="inline-empty">No material requests have been submitted yet. Create a request from a project site.</div>}
   </div>;
