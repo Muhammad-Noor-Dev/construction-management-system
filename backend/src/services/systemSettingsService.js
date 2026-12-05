@@ -1,8 +1,19 @@
 const repository =
     require("../repositories/systemSettingsRepository");
 
+const validateSettingValue = (key, value) => {
+    if (key === "global_low_stock_threshold") {
+        const parsed = Number(value);
+        if (!Number.isInteger(parsed) || parsed < 0) {
+            throw new Error("Global low-stock threshold must be a whole number greater than or equal to zero");
+        }
+    }
+};
+
 // CREATE
 const createSetting = async (data) => {
+
+    validateSettingValue(data.setting_key, data.setting_value);
 
     if (
         data.updated_by !== undefined &&
@@ -90,6 +101,8 @@ const updateSetting = async (
     settingKey,
     data
 ) => {
+
+    validateSettingValue(settingKey, data.setting_value);
 
     const existing =
         await repository.findSettingByKey(
