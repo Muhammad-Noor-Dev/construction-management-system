@@ -26,6 +26,9 @@ const siteRoutes =
 const employeeSiteAssignmentRoutes =
     require("./routes/employeeSiteAssignmentRoutes");
 
+const supervisorSiteAssignmentRoutes =
+    require("./routes/supervisorSiteAssignmentRoutes");
+
 const attendanceRoutes =
     require("./routes/attendanceRoutes");
 
@@ -146,6 +149,11 @@ app.use(
 app.use(
     "/api/employee-site-assignments",
     employeeSiteAssignmentRoutes
+);
+
+app.use(
+    "/api/supervisor-site-assignments",
+    supervisorSiteAssignmentRoutes
 );
 
 app.use(
