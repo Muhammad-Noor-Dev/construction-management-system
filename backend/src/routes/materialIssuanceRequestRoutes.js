@@ -35,6 +35,14 @@ router.post(
 );
 
 
+// SUBMIT: Supervisor submits a completed Draft request after stock validation.
+router.patch(
+    "/:id/submit",
+    authorizeRoles("Supervisor"),
+    controller.submitRequest
+);
+
+
 // GET ALL
 router.get(
     "/",
