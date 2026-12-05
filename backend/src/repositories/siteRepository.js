@@ -34,7 +34,7 @@ const createSite = async ({
 };
 
 
-const findAllSites = async () => {
+const findAllSites = async (supervisorUserId = null) => {
 
     const result = await pool.query(
         `
@@ -49,15 +49,21 @@ const findAllSites = async () => {
         FROM sites s
         INNER JOIN projects p
             ON s.project_id = p.id
+        WHERE ($1::integer IS NULL OR EXISTS (
+            SELECT 1 FROM supervisor_site_assignments ssa
+            WHERE ssa.site_id = s.id
+              AND ssa.supervisor_user_id = $1
+        ))
         ORDER BY s.id DESC
-        `
+        `,
+        [supervisorUserId]
     );
 
     return result.rows;
 };
 
 
-const findSiteById = async (id) => {
+const findSiteById = async (id, supervisorUserId = null) => {
 
     const result = await pool.query(
         `
@@ -73,9 +79,14 @@ const findSiteById = async (id) => {
         INNER JOIN projects p
             ON s.project_id = p.id
         WHERE s.id = $1
+          AND ($2::integer IS NULL OR EXISTS (
+            SELECT 1 FROM supervisor_site_assignments ssa
+            WHERE ssa.site_id = s.id
+              AND ssa.supervisor_user_id = $2
+          ))
         LIMIT 1
         `,
-        [id]
+        [id, supervisorUserId]
     );
 
     return result.rows[0] || null;
