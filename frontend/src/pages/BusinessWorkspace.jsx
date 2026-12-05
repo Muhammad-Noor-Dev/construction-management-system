@@ -950,6 +950,7 @@ function GlobalLowStockThreshold({ token, notify, onSaved }) {
   const [exists, setExists] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [loadError, setLoadError] = useState('');
   useEffect(() => {
     let live = true;
     (async () => {
@@ -960,11 +961,11 @@ function GlobalLowStockThreshold({ token, notify, onSaved }) {
           setExists(true);
         }
       } catch (e) {
-        if (live && !/404|not found/i.test(e.message || '')) notify(`Could not load the global low-stock threshold: ${e.message}`);
+        if (live && !/404|not found/i.test(e.message || '')) setLoadError(e.message || 'Unable to load setting.');
       } finally { if (live) setLoading(false); }
     })();
     return () => { live = false; };
-  }, [token, notify]);
+  }, [token]);
   const save = async () => {
     const parsed = Number(value);
     if (!Number.isInteger(parsed) || parsed < 0) {
@@ -991,6 +992,7 @@ function GlobalLowStockThreshold({ token, notify, onSaved }) {
   };
   return <section className="panel" style={{ marginBottom: 20 }}>
     <div className="panel-head"><div><span className="eyebrow">INVENTORY CONFIGURATION</span><h3>Global low-stock threshold</h3><p className="muted">A system-wide minimum alert level. Each item keeps its own threshold; the system uses whichever threshold is higher.</p></div></div>
+    {loadError && <div className="error">Could not load the current threshold: {loadError}</div>}
     <div className="form-grid">
       <Field label="Global minimum quantity (0 disables the global override)">
         <input type="number" min="0" step="1" value={value} disabled={loading || saving} onChange={e => setValue(e.target.value)} />
