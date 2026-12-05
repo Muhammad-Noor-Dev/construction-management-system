@@ -151,11 +151,47 @@ async function generatePayroll(year,month,userId){
     const employees=(await client.query(`SELECT * FROM employees WHERE is_active=true ORDER BY id`)).rows;
     const missing=[]; const calculated=[];
     for(const e of employees){
-      const a=(await client.query(`SELECT COUNT(*) FILTER(WHERE status='Present')::INTEGER present, COUNT(*) FILTER(WHERE status='Absent')::INTEGER absent FROM attendance WHERE employee_id=$1 AND attendance_date BETWEEN $2 AND $3 AND EXTRACT(DOW FROM attendance_date) BETWEEN 1 AND 6`,[e.id,startDate,endDate])).rows[0];
+      // Daily-rate pay is calculated per Present attendance row so a Supervisor's
+      // site-specific override is applied only to work performed at that site.
+      const a = e.payment_type === 'Daily Rate'
+        ? (await client.query(
+            `SELECT
+                COUNT(*) FILTER (WHERE att.status='Present')::INTEGER AS present,
+                COUNT(*) FILTER (WHERE att.status='Absent')::INTEGER AS absent,
+                COALESCE(SUM(
+                    CASE WHEN att.status='Present'
+                    THEN COALESCE(site_rate.daily_rate_override, $4::numeric, 0)
+                    ELSE 0 END
+                ), 0) AS daily_gross
+             FROM attendance att
+             LEFT JOIN LATERAL (
+                SELECT esa.daily_rate_override
+                FROM employee_site_assignments esa
+                WHERE esa.employee_id = att.employee_id
+                  AND esa.site_id = att.site_id
+                  AND esa.start_date <= att.attendance_date
+                  AND (esa.end_date IS NULL OR esa.end_date >= att.attendance_date)
+                ORDER BY esa.start_date DESC, esa.id DESC
+                LIMIT 1
+             ) site_rate ON TRUE
+             WHERE att.employee_id=$1
+               AND att.attendance_date BETWEEN $2 AND $3
+               AND EXTRACT(DOW FROM att.attendance_date) BETWEEN 1 AND 6`,
+            [e.id, startDate, endDate, e.daily_rate]
+          )).rows[0]
+        : (await client.query(
+            `SELECT
+                COUNT(*) FILTER(WHERE status='Present')::INTEGER present,
+                COUNT(*) FILTER(WHERE status='Absent')::INTEGER absent
+             FROM attendance
+             WHERE employee_id=$1 AND attendance_date BETWEEN $2 AND $3
+               AND EXTRACT(DOW FROM attendance_date) BETWEEN 1 AND 6`,
+            [e.id, startDate, endDate]
+          )).rows[0];
       const present=n(a.present), absent=n(a.absent), recorded=present+absent;
       if(recorded<scheduledWorkingDays) missing.push(e.full_name);
       const gross=e.payment_type==='Daily Rate'
-        ? n(e.daily_rate)*present
+        ? n(a.daily_gross)
         : n(e.monthly_gross)-((n(e.monthly_gross)/salaryDivisor)*absent);
       calculated.push({employeeId:e.id,present,absent,gross:Math.max(0,cents(gross))});
     }
