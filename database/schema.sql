@@ -656,6 +656,7 @@ CREATE TABLE material_issuance_requests (
     CONSTRAINT chk_issuance_request_status
         CHECK (
             status IN (
+                'Draft',
                 'Pending',
                 'Approved',
                 'Rejected'
@@ -708,6 +709,7 @@ CREATE TABLE inventory_transactions (
     material_issuance_request_id INTEGER,
     reference VARCHAR(100),
     notes TEXT,
+    supplier_name VARCHAR(200),
     transaction_date TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     recorded_by INTEGER,
 
