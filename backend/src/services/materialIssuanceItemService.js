@@ -1,62 +1,39 @@
 const repository =
     require("../repositories/materialIssuanceItemRepository");
+const pool = require("../config/database");
 
 
 // CREATE
 const createItem = async (data, userId) => {
+    const client = await pool.connect();
+    try {
+        await client.query("BEGIN");
+        const request = (await client.query(
+            "SELECT id, requested_by, status FROM material_issuance_requests WHERE id = $1 FOR UPDATE",
+            [data.request_id]
+        )).rows[0];
+        if (!request) throw new Error("Material issuance request not found");
+        if (Number(request.requested_by) !== Number(userId)) throw new Error("You can only add items to your own material request");
+        if (request.status !== "Draft") throw new Error(`Cannot add items to a ${request.status.toLowerCase()} request`);
 
-    // Check request
-    const request =
-        await repository.findRequest(
-            data.request_id
-        );
+        const item = (await client.query(
+            "SELECT id FROM inventory_items WHERE id = $1",
+            [data.item_id]
+        )).rows[0];
+        if (!item) throw new Error("Inventory item not found");
 
-
-    if (!request) {
-
-        throw new Error(
-            "Material issuance request not found"
-        );
+        const created = (await client.query(
+            "INSERT INTO material_issuance_items (request_id, item_id, quantity) VALUES ($1, $2, $3) RETURNING id, request_id, item_id, quantity",
+            [data.request_id, data.item_id, data.quantity]
+        )).rows[0];
+        await client.query("COMMIT");
+        return created;
+    } catch (error) {
+        await client.query("ROLLBACK");
+        throw error;
+    } finally {
+        client.release();
     }
-
-    if (Number(request.requested_by) !== Number(userId)) {
-        throw new Error("You can only add items to your own material request");
-    }
-
-    // Items can be added only while the request is still a Draft.
-    if (request.status !== "Draft") {
-        throw new Error(
-            `Cannot add items to a ${request.status.toLowerCase()} request`
-        );
-    }
-
-
-    // Check inventory item
-    const inventoryItem =
-        await repository.findInventoryItem(
-            data.item_id
-        );
-
-
-    if (!inventoryItem) {
-
-        throw new Error(
-            "Inventory item not found"
-        );
-    }
-
-
-    return repository.createItem({
-
-        request_id:
-            data.request_id,
-
-        item_id:
-            data.item_id,
-
-        quantity:
-            data.quantity
-    });
 };
 
 
@@ -118,45 +95,35 @@ const deleteItem = async (
     id,
     userId
 ) => {
+    const client = await pool.connect();
+    try {
+        await client.query("BEGIN");
+        const existingItem = (await client.query(
+            "SELECT id, request_id FROM material_issuance_items WHERE id = $1 FOR UPDATE",
+            [id]
+        )).rows[0];
+        if (!existingItem) throw new Error("Material issuance item not found");
 
-    const existingItem =
-        await repository.findItemById(id);
+        const request = (await client.query(
+            "SELECT id, requested_by, status FROM material_issuance_requests WHERE id = $1 FOR UPDATE",
+            [existingItem.request_id]
+        )).rows[0];
+        if (!request) throw new Error("Material issuance request not found");
+        if (Number(request.requested_by) !== Number(userId)) throw new Error("You can only remove items from your own material request");
+        if (request.status !== "Draft") throw new Error(`Cannot remove items from a ${request.status.toLowerCase()} request`);
 
-
-    if (!existingItem) {
-
-        throw new Error(
-            "Material issuance item not found"
-        );
+        const deleted = (await client.query(
+            "DELETE FROM material_issuance_items WHERE id = $1 RETURNING id, request_id, item_id, quantity",
+            [id]
+        )).rows[0];
+        await client.query("COMMIT");
+        return deleted;
+    } catch (error) {
+        await client.query("ROLLBACK");
+        throw error;
+    } finally {
+        client.release();
     }
-
-
-    const request =
-        await repository.findRequest(
-            existingItem.request_id
-        );
-
-
-    if (!request) {
-
-        throw new Error(
-            "Material issuance request not found"
-        );
-    }
-
-    if (Number(request.requested_by) !== Number(userId)) {
-        throw new Error("You can only remove items from your own material request");
-    }
-
-    // Items can be removed only while the request is still a Draft.
-    if (request.status !== "Draft") {
-        throw new Error(
-            `Cannot remove items from a ${request.status.toLowerCase()} request`
-        );
-    }
-
-
-    return repository.deleteItem(id);
 };
 
 
