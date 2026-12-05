@@ -37,6 +37,13 @@ const createPayrollPeriod = async (data) => {
         rejectionReason
     } = data;
 
+    if (status && status !== "Draft") {
+        throw new Error("Payroll periods must be created as Draft. Use the payroll workflow to prepare and approve them.");
+    }
+    if (approvedBy !== null && approvedBy !== undefined) {
+        throw new Error("Approval details can only be set through the Admin approval workflow.");
+    }
+
 
     const duplicate =
         await repository.findDuplicatePeriod({
@@ -137,10 +144,13 @@ const updatePayrollPeriod = async (id, data) => {
         );
     }
 
-    validateStatusTransition(
-    existing.status,
-    data.status
-);
+    if (["Approved", "Paid"].includes(existing.status)) {
+        throw new Error("Approved or paid payroll periods cannot be edited.");
+    }
+    if (["Approved", "Paid"].includes(data.status)) {
+        throw new Error("Use the dedicated Admin approval and payment workflow to change payroll status.");
+    }
+    validateStatusTransition(existing.status, data.status);
 
 
     const {
@@ -229,7 +239,11 @@ const deletePayrollPeriod = async (id) => {
     }
 
 
-    return repository.deletePayrollPeriod(id);
+    if (existing.status !== "Draft") {
+        throw new Error("Only Draft payroll periods can be cancelled. Prepared, approved, and paid payroll must be retained.");
+    }
+
+    return repository.deleteDraftPayrollPeriod(id);
 };
 
 
