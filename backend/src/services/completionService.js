@@ -134,31 +134,44 @@ async function generatePayroll(year,month,userId){
     await client.query('BEGIN');
     const period=(await client.query(`INSERT INTO payroll_periods(year,month,status,prepared_by) VALUES($1,$2,'Draft',$3) ON CONFLICT(year,month) DO UPDATE SET prepared_by=EXCLUDED.prepared_by,updated_at=CURRENT_TIMESTAMP RETURNING *`,[year,month,userId])).rows[0];
     if(['Approved','Paid'].includes(period.status)) throw new Error('An approved or paid payroll period cannot be regenerated');
-    const days=new Date(year,month,0).getDate();
+
+    const calendarDays=new Date(year,month,0).getDate();
+    const startDate=`${year}-${String(month).padStart(2,'0')}-01`;
+    const endDate=`${year}-${String(month).padStart(2,'0')}-${String(calendarDays).padStart(2,'0')}`;
+    let scheduledWorkingDays=0;
+    for(let day=1;day<=calendarDays;day++){
+      if(new Date(Date.UTC(year,month-1,day)).getUTCDay()!==0) scheduledWorkingDays++;
+    }
+
+    // Use the configured monthly salary divisor, falling back to the SRS default.
+    const setting=(await client.query(`SELECT setting_value FROM system_settings WHERE setting_key='payroll_working_days_default' LIMIT 1`)).rows[0];
+    const configuredDivisor=Number(setting?.setting_value);
+    const salaryDivisor=Number.isFinite(configuredDivisor)&&configuredDivisor>0?configuredDivisor:26;
+
     const employees=(await client.query(`SELECT * FROM employees WHERE is_active=true ORDER BY id`)).rows;
     const missing=[]; const calculated=[];
     for(const e of employees){
-      const a=(await client.query(`SELECT COUNT(*) FILTER(WHERE status='Present')::INTEGER present, COUNT(*) FILTER(WHERE status='Absent')::INTEGER absent FROM attendance WHERE employee_id=$1 AND attendance_date BETWEEN $2 AND $3`,[e.id,`${year}-${String(month).padStart(2,'0')}-01`,`${year}-${String(month).padStart(2,'0')}-${String(days).padStart(2,'0')}`])).rows[0];
+      const a=(await client.query(`SELECT COUNT(*) FILTER(WHERE status='Present')::INTEGER present, COUNT(*) FILTER(WHERE status='Absent')::INTEGER absent FROM attendance WHERE employee_id=$1 AND attendance_date BETWEEN $2 AND $3 AND EXTRACT(DOW FROM attendance_date) BETWEEN 1 AND 6`,[e.id,startDate,endDate])).rows[0];
       const present=n(a.present), absent=n(a.absent), recorded=present+absent;
-      if(recorded<days) missing.push(e.full_name);
-      let gross=e.payment_type==='Daily Rate' ? n(e.daily_rate)*present : n(e.monthly_gross)-((n(e.monthly_gross)/days)*absent);
-      // If every calendar day is recorded and all are absent, monthly salary correctly becomes zero.
-      gross=Math.max(0,Number(gross.toFixed(2)));
-      calculated.push({employeeId:e.id,present,absent,gross});
+      if(recorded<scheduledWorkingDays) missing.push(e.full_name);
+      const gross=e.payment_type==='Daily Rate'
+        ? n(e.daily_rate)*present
+        : n(e.monthly_gross)-((n(e.monthly_gross)/salaryDivisor)*absent);
+      calculated.push({employeeId:e.id,present,absent,gross:Math.max(0,cents(gross))});
     }
     if(missing.length){
       // Do not leave stale generated payroll lines visible while attendance is incomplete.
       await client.query(`DELETE FROM payroll_records WHERE payroll_period_id=$1`,[period.id]);
-      await client.query(`UPDATE payroll_periods SET status='Draft',rejection_reason=$1,updated_at=CURRENT_TIMESTAMP WHERE id=$2`,[`Missing attendance for: ${missing.join(', ')}`,period.id]);
+      await client.query(`UPDATE payroll_periods SET status='Draft',rejection_reason=$1,updated_at=CURRENT_TIMESTAMP WHERE id=$2`,[`Missing attendance for working days (Monday-Saturday): ${missing.join(', ')}`,period.id]);
       await client.query('COMMIT');
-      return {locked:true,missing_attendance:missing,period_id:period.id};
+      return {locked:true,missing_attendance:missing,period_id:period.id,required_working_days:scheduledWorkingDays};
     }
     for(const row of calculated){
-      await client.query(`INSERT INTO payroll_records(payroll_period_id,employee_id,working_days,present_days,absent_days,gross_salary,total_deductions,net_pay) VALUES($1,$2,$3,$4,$5,$6,0,$6) ON CONFLICT(payroll_period_id,employee_id) DO UPDATE SET working_days=EXCLUDED.working_days,present_days=EXCLUDED.present_days,absent_days=EXCLUDED.absent_days,gross_salary=EXCLUDED.gross_salary,total_deductions=0,net_pay=EXCLUDED.net_pay`,[period.id,row.employeeId,days,row.present,row.absent,row.gross]);
+      await client.query(`INSERT INTO payroll_records(payroll_period_id,employee_id,working_days,present_days,absent_days,gross_salary,total_deductions,net_pay) VALUES($1,$2,$3,$4,$5,$6,0,$6) ON CONFLICT(payroll_period_id,employee_id) DO UPDATE SET working_days=EXCLUDED.working_days,present_days=EXCLUDED.present_days,absent_days=EXCLUDED.absent_days,gross_salary=EXCLUDED.gross_salary,total_deductions=0,net_pay=EXCLUDED.net_pay`,[period.id,row.employeeId,scheduledWorkingDays,row.present,row.absent,row.gross]);
     }
     await client.query(`UPDATE payroll_periods SET status='Prepared',rejection_reason=NULL,updated_at=CURRENT_TIMESTAMP WHERE id=$1`,[period.id]);
     await client.query('COMMIT');
-    return {locked:false,period_id:period.id};
+    return {locked:false,period_id:period.id,working_days:scheduledWorkingDays,salary_divisor:salaryDivisor};
   }catch(e){await client.query('ROLLBACK');throw e;}finally{client.release();}
 }
 
