@@ -12,6 +12,8 @@ const validate =
 const authenticate =
     require("../middleware/authMiddleware");
 
+const authorizeRoles = require("../middleware/authorizeRole");
+
 
 const {
     createAssignmentSchema,
@@ -29,6 +31,7 @@ router.use(authenticate);
 // Supervisor-specific rate update; it cannot alter employee, site, or dates.
 router.patch(
     "/:id/daily-rate",
+    authorizeRoles("Supervisor"),
     assignmentController.updateDailyRateOverride
 );
 
