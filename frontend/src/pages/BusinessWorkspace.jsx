@@ -133,6 +133,7 @@ export default function BusinessWorkspace({ root, routeIds = [], routeStack = nu
   else if (current.type === 'payslips') content = <Payslips token={token} user={user} search={search} />;
   else if (current.type === 'attendance') content = <AttendanceWorkspace token={token} user={user} notify={notify} />;
   else if (current.type === 'admin') content = <GenericHome {...common} title="Administration" icon={Users} endpoint="/users" />;
+  else if (current.type === 'settings') content = <SettingsHome {...common} />;
   else if (current.type === 'audit') content = <AuditHome {...common} />;
   else if (current.type === 'reports') content = <ReportsHome {...common} />;
   else content = <ProjectsHome {...common} />;
@@ -941,8 +942,42 @@ function GenericHome({ token, user, title, icon: Icon, endpoint, setModal, notif
       {supervisorAssignments.loading ? <div className="loading">Loading site access…</div> : supervisorAssignments.error ? <div className="error">{supervisorAssignments.error}</div> : supervisorAssignments.rows.length ? <div className="biz-table"><table><thead><tr><th>Supervisor</th><th>Project</th><th>Site</th><th>Action</th></tr></thead><tbody>{supervisorAssignments.rows.map(a => <tr key={a.id}><td>{a.supervisor_name}<br/><small>{a.supervisor_email}</small></td><td>{a.project_name}</td><td>{a.site_name}</td><td><button className="secondary small-btn" onClick={() => removeSupervisorSite(a.id)}>Remove access</button></td></tr>)}</tbody></table></div> : <div className="inline-empty">No Supervisor site assignments yet.</div>}
     </Section>}
     {error && <div className="error">{error}</div>}
-    {loading ? <div className="loading">Loading…</div> : <div className="biz-grid">{rows.slice(0, 40).map((r, i) => <Card key={r.id || i} icon={Icon} title={r.name || r.full_name || r.status || `Record ${i + 1}`} subtitle={r.description || r.email || r.role_name || r.role || ''} meta={Object.entries(r).filter(([k]) => !['id', 'password_hash', 'password'].includes(k)).slice(0, 2).map(([k, v]) => `${k.replaceAll('_', ' ')}: ${nice(v)}`)} actions={title === 'Administration' && user?.role === 'Admin' && r.id ? <><button className="secondary small-btn" onClick={() => setModal?.({ type: 'userAccount', user: r, onCreated: reload })}>Edit account</button><button className="secondary small-btn" onClick={async () => { try { const isActive = r.is_active ?? r.isActive ?? true; await api(`/users/${r.id}`, { method: 'PUT', token, body: { fullName: r.full_name || r.fullName, email: r.email, roleId: Number(r.role_id ?? r.roleId), isActive: !isActive } }); await reload() } catch (e) { notify?.(`Account status was not changed: ${e.message}`) } }}>{(r.is_active ?? r.isActive ?? true) ? 'Disable login' : 'Enable login'}</button></> : null} />)}</div>}
+    {loading ? <div className="loading">Loading…</div> : <div className="biz-grid">{rows.slice(0, 40).map((r, i) => <Card key={r.id || i} icon={Icon} title={r.name || r.full_name || r.status || `Record ${i + 1}`} subtitle={r.description || r.email || r.role_name || r.role || ''} meta={Object.entries(r).filter(([k]) => !['id', 'password_hash', 'password'].includes(k)).slice(0, 2).map(([k, v]) => `${k.replaceAll('_', ' ')}: ${nice(v)}`)} actions={title === 'Administration' && user?.role === 'Admin' && r.id ? <><button className="secondary small-btn" onClick={() => setModal?.({ type: 'userAccount', user: r, onCreated: reload })}>Edit account</button>{(r.role_name || r.role) === 'Admin' && (r.is_active ?? r.isActive ?? true) ? <span className="muted">Protected Admin account</span> : <button className="secondary small-btn" onClick={async () => { try { const isActive = r.is_active ?? r.isActive ?? true; await api(`/users/${r.id}`, { method: 'PUT', token, body: { fullName: r.full_name || r.fullName, email: r.email, roleId: Number(r.role_id ?? r.roleId), isActive: !isActive } }); await reload() } catch (e) { notify?.(`Account status was not changed: ${e.message}`) } }}>{(r.is_active ?? r.isActive ?? true) ? 'Disable login' : 'Enable login'}</button>}</> : null} />)}</div>}
   </div>
+}
+function SettingsHome({ token, user, search, setModal, notify }) {
+  const state = useRows('/system-settings', token);
+  const filtered = state.rows.filter(row => JSON.stringify(row).toLowerCase().includes(String(search || '').toLowerCase()));
+  if (!hasPermission(user, 'settings', 'read')) return <div className="page biz-page"><div className="access-denied"><h2>Access restricted</h2><p>System settings are available to administrators only.</p></div></div>;
+  return <div className="page biz-page">
+    <WorkspaceHeader eyebrow="ADMINISTRATION" title="System Settings" action={<div className="head-actions"><button className="primary" onClick={() => setModal({ type: 'systemSetting', onSaved: state.reload })}><Plus size={16} /> Add setting</button><button className="secondary" onClick={state.reload}>Refresh</button></div>}>
+      <p className="muted">Create and maintain system-wide configuration entries using a unique setting key, value, and description.</p>
+    </WorkspaceHeader>
+    {state.error && <div className="error">Could not load system settings: {state.error}</div>}
+    {state.loading ? <div className="loading">Loading system settings…</div> : filtered.length ? <div className="biz-grid">{filtered.map(row => <Card key={row.id} icon={Settings} title={row.setting_key} subtitle={row.description || 'No description'} meta={[`Value: ${row.setting_value ?? ''}`, row.updated_by_name ? `Updated by: ${row.updated_by_name}` : 'Not yet attributed']} actions={<><button className="secondary small-btn" onClick={() => setModal({ type: 'systemSetting', setting: row, onSaved: state.reload })}>Edit</button><button className="secondary small-btn" onClick={async () => { if (!window.confirm('Delete this system setting?')) return; try { await api(`/system-settings/key/${encodeURIComponent(row.setting_key)}`, { method: 'DELETE', token }); await state.reload(); notify('System setting deleted.'); } catch (e) { notify(`Setting was not deleted: ${e.message}`); } }}>Delete</button></>} />)}</div> : <div className="inline-empty">No system settings have been configured yet. Add a setting to begin managing system-wide configuration.</div>}
+  </div>;
+}
+
+function SystemSettingForm({ modal, close, token, notify }) {
+  const existing = modal.setting || {};
+  const editing = Boolean(existing.id);
+  const [f, setF] = useState({ key: existing.setting_key || '', value: existing.setting_value ?? '', description: existing.description || '' });
+  const [saving, setSaving] = useState(false);
+  const save = async () => {
+    if (!f.key.trim() || !f.value.trim()) { notify('Enter both a setting key and value.'); return; }
+    setSaving(true);
+    try {
+      const body = { setting_key: f.key.trim(), setting_value: f.value, description: f.description.trim() || null };
+      await api(editing ? `/system-settings/key/${encodeURIComponent(existing.setting_key)}` : '/system-settings', { method: editing ? 'PUT' : 'POST', token, body });
+      await modal.onSaved?.(); close(); notify(editing ? 'System setting updated.' : 'System setting created.');
+    } catch (e) { notify(`System setting was not saved: ${e.message}`); }
+    finally { setSaving(false); }
+  };
+  return <Modal title={editing ? `Edit setting · ${existing.setting_key}` : 'Add system setting'} onClose={close} actions={<><FormButton onClick={close}>Cancel</FormButton><FormButton primary onClick={save}>{saving ? 'Saving…' : 'Save setting'}</FormButton></>}>
+    <Field label="Setting key"><input value={f.key} disabled={editing} onChange={e => setF({ ...f, key: e.target.value })} placeholder="e.g. company_name" /></Field>
+    <Field label="Setting value"><textarea value={f.value} onChange={e => setF({ ...f, value: e.target.value })} rows={3} /></Field>
+    <Field label="Description"><textarea value={f.description} onChange={e => setF({ ...f, description: e.target.value })} rows={2} /></Field>
+  </Modal>;
 }
 function auditObject(value) {
   if (value == null || value === '') return null;
@@ -1134,6 +1169,7 @@ function ModalRouter({ token, user, modal, setModal, notify }) {
   const close = () => setModal(null);
   if (modal.type === 'notice') return <Modal title="Action failed" onClose={close} actions={<FormButton primary onClick={close}>Close</FormButton>}><div className="error">{modal.message}</div></Modal>;
   if (modal.type === 'userAccount') return <UserAccountForm modal={modal} close={close} token={token} notify={notify} />;
+  if (modal.type === 'systemSetting') return <SystemSettingForm modal={modal} close={close} token={token} notify={notify} />;
   if (modal.type === 'project') return <ProjectModal key={`project-${modal.project?.id || 'new'}`} modal={modal} setModal={setModal} token={token} user={user} notify={notify} />;
   if (modal.type === 'site') return <SiteForm modal={modal} close={close} token={token} notify={notify} />;
   if (modal.type === 'siteMaterial') return <SiteMaterialForm key={`site-material-${modal.record?.id || modal.siteId}`} modal={modal} close={close} token={token} notify={notify} />;
@@ -1166,6 +1202,7 @@ function UserAccountForm({ modal, close, token, notify }) {
   const roles = [{ id: 2, name: 'Management' }, { id: 3, name: 'Accounts' }, { id: 4, name: 'Project Manager' }, { id: 5, name: 'Supervisor' }, { id: 6, name: 'Store Manager' }, ...(editing && Number(f.roleId) === 1 ? [{ id: 1, name: 'Admin' }] : [])];
   const save = async () => {
     if (f.fullName.trim().length < 2 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email.trim()) || !f.roleId) { notify('Enter a valid name, email, and system role.'); return; }
+    if (editing && (existing.role_name || existing.role) === 'Admin' && !f.isActive) { notify('Admin accounts cannot be disabled.'); return; }
     if ((!editing || f.password) && (f.password.length < 8 || !/[A-Z]/.test(f.password))) { notify('Password must be at least 8 characters and contain one uppercase letter.'); return; }
     setSaving(true);
     try {
@@ -1183,7 +1220,7 @@ function UserAccountForm({ modal, close, token, notify }) {
     <Field label="Login email"><input type="email" value={f.email} onChange={e=>setF({...f,email:e.target.value})} autoComplete="email" /></Field>
     <Field label={editing ? 'New password (optional)' : 'Temporary password'}><input type="password" required={!editing} value={f.password} onChange={e=>setF({...f,password:e.target.value})} autoComplete="new-password" /><small>{editing ? 'Leave blank to keep the current password. If set, use at least 8 characters and one uppercase letter.' : 'At least 8 characters and one uppercase letter.'}</small></Field>
     <Field label="System role"><select required value={f.roleId} onChange={e=>setF({...f,roleId:e.target.value})}><option value="">Choose role based on duties</option>{roles.map(r=><option key={r.id} value={r.id}>{r.name}</option>)}</select></Field>
-    {editing && <Field label="Account status"><select value={String(f.isActive)} onChange={e=>setF({...f,isActive:e.target.value==='true'})}><option value="true">Active — can sign in</option><option value="false">Disabled — sign-in blocked</option></select></Field>}
+    {editing && (existing.role_name || existing.role) === 'Admin' ? <div className="account-callout"><b>Protected Admin account</b><span>Admin accounts cannot be disabled. This safeguard is enforced by the backend.</span></div> : editing && <Field label="Account status"><select value={String(f.isActive)} onChange={e=>setF({...f,isActive:e.target.value==='true'})}><option value="true">Active — can sign in</option><option value="false">Disabled — sign-in blocked</option></select></Field>}
   </Modal>;
 }
 
