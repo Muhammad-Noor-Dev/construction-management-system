@@ -4,7 +4,19 @@ const attendanceRepository =
 
 // Attendance must not be recorded for a future date.
 const validateAttendanceDate = (attendanceDate) => {
-    const today = new Date().toISOString().slice(0, 10);
+    // HR Builders operates in Pakistan; use the company's local calendar date.
+    const dateParts = new Intl.DateTimeFormat("en-CA", {
+        timeZone: "Asia/Karachi",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit"
+    }).formatToParts(new Date());
+
+    const dateValues = Object.fromEntries(
+        dateParts.map(({ type, value }) => [type, value])
+    );
+
+    const today = `${dateValues.year}-${dateValues.month}-${dateValues.day}`;
 
     if (attendanceDate > today) {
         throw new Error("Attendance date cannot be in the future");
