@@ -132,52 +132,78 @@ async function generatePayroll(year,month,userId){
   const client=await pool.connect();
   try{
     await client.query('BEGIN');
-    const period=(await client.query(`INSERT INTO payroll_periods(year,month,status,prepared_by) VALUES($1,$2,'Draft',$3) ON CONFLICT(year,month) DO UPDATE SET prepared_by=EXCLUDED.prepared_by,updated_at=CURRENT_TIMESTAMP RETURNING *`,[year,month,userId])).rows[0];
-    if(['Approved','Paid'].includes(period.status)) throw new Error('An approved or paid payroll period cannot be regenerated');
 
-    const calendarDays=new Date(year,month,0).getDate();
-    const startDate=`${year}-${String(month).padStart(2,'0')}-01`;
-    const endDate=`${year}-${String(month).padStart(2,'0')}-${String(calendarDays).padStart(2,'0')}`;
-    let scheduledWorkingDays=0;
-    for(let day=1;day<=calendarDays;day++){
-      if(new Date(Date.UTC(year,month-1,day)).getUTCDay()!==0) scheduledWorkingDays++;
+    const numericYear=Number(year);
+    const numericMonth=Number(month);
+    if(!Number.isInteger(numericYear)||!Number.isInteger(numericMonth)||numericMonth<1||numericMonth>12){
+      throw new Error("A valid payroll year and month are required");
     }
 
-    // Use the configured monthly salary divisor, falling back to the SRS default.
-    const setting=(await client.query(`SELECT setting_value FROM system_settings WHERE setting_key='payroll_working_days_default' LIMIT 1`)).rows[0];
-    const configuredDivisor=Number(setting?.setting_value);
-    const salaryDivisor=Number.isFinite(configuredDivisor)&&configuredDivisor>0?configuredDivisor:26;
+    // HR Builders operates Monday-Friday. Saturday and Sunday are non-working days.
+    // Use Pakistan's local date so the payroll cutoff matches the business timezone.
+    const todayParts=new Intl.DateTimeFormat('en-CA',{
+      timeZone:'Asia/Karachi',year:'numeric',month:'2-digit',day:'2-digit'
+    }).formatToParts(new Date()).reduce((parts,p)=>{
+      if(p.type!=='literal') parts[p.type]=p.value;
+      return parts;
+    },{});
+    const today=`${todayParts.year}-${todayParts.month}-${todayParts.day}`;
+    const startDate=`${numericYear}-${String(numericMonth).padStart(2,'0')}-01`;
+    const calendarDays=new Date(Date.UTC(numericYear,numericMonth,0)).getUTCDate();
+    const endDate=`${numericYear}-${String(numericMonth).padStart(2,'0')}-${String(calendarDays).padStart(2,'0')}`;
+    const currentMonth=today.slice(0,7);
+    const selectedMonth=`${numericYear}-${String(numericMonth).padStart(2,'0')}`;
+
+    if(selectedMonth>currentMonth) throw new Error("Payroll cannot be generated for a future month");
+
+    let monthlyWorkingDays=0;
+    for(let day=1;day<=calendarDays;day++){
+      const weekday=new Date(Date.UTC(numericYear,numericMonth-1,day)).getUTCDay();
+      if(weekday>=1&&weekday<=5) monthlyWorkingDays++;
+    }
+
+    const period=(await client.query(`INSERT INTO payroll_periods(year,month,status,prepared_by) VALUES($1,$2,'Draft',$3) ON CONFLICT(year,month) DO UPDATE SET prepared_by=EXCLUDED.prepared_by,updated_at=CURRENT_TIMESTAMP RETURNING *`,[numericYear,numericMonth,userId])).rows[0];
+    if(['Approved','Paid'].includes(period.status)) throw new Error('An approved or paid payroll period cannot be regenerated');
+
+    // A current month cannot be finalized until it has ended. Future dates are
+    // not treated as missing attendance, and stale lines are not left visible.
+    if(selectedMonth===currentMonth&&today<endDate){
+      await client.query(`DELETE FROM payroll_records WHERE payroll_period_id=$1`,[period.id]);
+      const message=`Payroll for ${selectedMonth} can be prepared after the month ends (${endDate}). Saturdays and Sundays are excluded from attendance.`;
+      await client.query(`UPDATE payroll_periods SET status='Draft',rejection_reason=$1,updated_at=CURRENT_TIMESTAMP WHERE id=$2`,[message,period.id]);
+      await client.query('COMMIT');
+      return {locked:true,period_in_progress:true,period_id:period.id,period_end_date:endDate,message};
+    }
 
     const employees=(await client.query(`SELECT * FROM employees WHERE is_active=true ORDER BY id`)).rows;
     const missing=[]; const calculated=[];
     for(const e of employees){
-      // Daily-rate pay is calculated per Present attendance row so a Supervisor's
-      // site-specific override is applied only to work performed at that site.
-      const a = e.payment_type === 'Daily Rate'
+      // Daily-rate pay uses the site-specific override on each Present day.
+      const a=e.payment_type==='Daily Rate'
         ? (await client.query(
             `SELECT
                 COUNT(*) FILTER (WHERE att.status='Present')::INTEGER AS present,
                 COUNT(*) FILTER (WHERE att.status='Absent')::INTEGER AS absent,
                 COALESCE(SUM(
                     CASE WHEN att.status='Present'
-                    THEN COALESCE(site_rate.daily_rate_override, $4::numeric, 0)
+                    THEN COALESCE(site_rate.daily_rate_override,$4::numeric,0)
                     ELSE 0 END
-                ), 0) AS daily_gross
+                ),0) AS daily_gross
              FROM attendance att
              LEFT JOIN LATERAL (
                 SELECT esa.daily_rate_override
                 FROM employee_site_assignments esa
-                WHERE esa.employee_id = att.employee_id
-                  AND esa.site_id = att.site_id
-                  AND esa.start_date <= att.attendance_date
-                  AND (esa.end_date IS NULL OR esa.end_date >= att.attendance_date)
-                ORDER BY esa.start_date DESC, esa.id DESC
+                WHERE esa.employee_id=att.employee_id
+                  AND esa.site_id=att.site_id
+                  AND esa.start_date<=att.attendance_date
+                  AND (esa.end_date IS NULL OR esa.end_date>=att.attendance_date)
+                ORDER BY esa.start_date DESC,esa.id DESC
                 LIMIT 1
              ) site_rate ON TRUE
              WHERE att.employee_id=$1
                AND att.attendance_date BETWEEN $2 AND $3
-               AND EXTRACT(DOW FROM att.attendance_date) BETWEEN 1 AND 6`,
-            [e.id, startDate, endDate, e.daily_rate]
+               AND EXTRACT(DOW FROM att.attendance_date) BETWEEN 1 AND 5`,
+            [e.id,startDate,endDate,e.daily_rate]
           )).rows[0]
         : (await client.query(
             `SELECT
@@ -185,32 +211,40 @@ async function generatePayroll(year,month,userId){
                 COUNT(*) FILTER(WHERE status='Absent')::INTEGER absent
              FROM attendance
              WHERE employee_id=$1 AND attendance_date BETWEEN $2 AND $3
-               AND EXTRACT(DOW FROM attendance_date) BETWEEN 1 AND 6`,
-            [e.id, startDate, endDate]
+               AND EXTRACT(DOW FROM attendance_date) BETWEEN 1 AND 5`,
+            [e.id,startDate,endDate]
           )).rows[0];
-      const present=n(a.present), absent=n(a.absent), recorded=present+absent;
-      if(recorded<scheduledWorkingDays) missing.push(e.full_name);
+
+      const present=n(a.present);
+      const absent=n(a.absent);
+      const recorded=present+absent;
+      if(recorded<monthlyWorkingDays) missing.push(e.full_name);
+
+      // Option B: monthly salary's daily equivalent uses the actual number
+      // of Monday-Friday working days in the selected month, not a fixed 26.
+      const dailyEquivalent=monthlyWorkingDays>0?n(e.monthly_gross)/monthlyWorkingDays:0;
       const gross=e.payment_type==='Daily Rate'
         ? n(a.daily_gross)
-        : n(e.monthly_gross)-((n(e.monthly_gross)/salaryDivisor)*absent);
+        : n(e.monthly_gross)-(dailyEquivalent*absent);
       calculated.push({employeeId:e.id,present,absent,gross:Math.max(0,cents(gross))});
     }
+
     if(missing.length){
-      // Do not leave stale generated payroll lines visible while attendance is incomplete.
       await client.query(`DELETE FROM payroll_records WHERE payroll_period_id=$1`,[period.id]);
-      await client.query(`UPDATE payroll_periods SET status='Draft',rejection_reason=$1,updated_at=CURRENT_TIMESTAMP WHERE id=$2`,[`Missing attendance for working days (Monday-Saturday): ${missing.join(', ')}`,period.id]);
+      const message=`Missing attendance for Monday-Friday working days: ${missing.join(', ')}. Saturdays and Sundays are excluded.`;
+      await client.query(`UPDATE payroll_periods SET status='Draft',rejection_reason=$1,updated_at=CURRENT_TIMESTAMP WHERE id=$2`,[message,period.id]);
       await client.query('COMMIT');
-      return {locked:true,missing_attendance:missing,period_id:period.id,required_working_days:scheduledWorkingDays};
+      return {locked:true,missing_attendance:missing,period_id:period.id,required_working_days:monthlyWorkingDays,message};
     }
+
     for(const row of calculated){
-      await client.query(`INSERT INTO payroll_records(payroll_period_id,employee_id,working_days,present_days,absent_days,gross_salary,total_deductions,net_pay) VALUES($1,$2,$3,$4,$5,$6,0,$6) ON CONFLICT(payroll_period_id,employee_id) DO UPDATE SET working_days=EXCLUDED.working_days,present_days=EXCLUDED.present_days,absent_days=EXCLUDED.absent_days,gross_salary=EXCLUDED.gross_salary,total_deductions=0,net_pay=EXCLUDED.net_pay`,[period.id,row.employeeId,scheduledWorkingDays,row.present,row.absent,row.gross]);
+      await client.query(`INSERT INTO payroll_records(payroll_period_id,employee_id,working_days,present_days,absent_days,gross_salary,total_deductions,net_pay) VALUES($1,$2,$3,$4,$5,$6,0,$6) ON CONFLICT(payroll_period_id,employee_id) DO UPDATE SET working_days=EXCLUDED.working_days,present_days=EXCLUDED.present_days,absent_days=EXCLUDED.absent_days,gross_salary=EXCLUDED.gross_salary,total_deductions=0,net_pay=EXCLUDED.net_pay`,[period.id,row.employeeId,monthlyWorkingDays,row.present,row.absent,row.gross]);
     }
     await client.query(`UPDATE payroll_periods SET status='Prepared',rejection_reason=NULL,updated_at=CURRENT_TIMESTAMP WHERE id=$1`,[period.id]);
     await client.query('COMMIT');
-    return {locked:false,period_id:period.id,working_days:scheduledWorkingDays,salary_divisor:salaryDivisor};
+    return {locked:false,period_id:period.id,working_days:monthlyWorkingDays,salary_divisor:monthlyWorkingDays};
   }catch(e){await client.query('ROLLBACK');throw e;}finally{client.release();}
 }
-
 async function approvePayroll(periodId,userId){
  const r=await pool.query(`SELECT * FROM payroll_periods WHERE id=$1`,[periodId]); if(!r.rows[0])throw new Error("Payroll period not found");
  if(r.rows[0].status!=="Prepared"&&r.rows[0].status!=="Under Review")throw new Error(`Payroll must be Prepared or Under Review before approval`);
