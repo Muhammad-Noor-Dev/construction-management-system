@@ -397,7 +397,7 @@ function SiteDetail({ token, user, id, back, open, setModal, notify }) {
     const answer = window.prompt(`Daily rate override for ${assignment.employee_name}. Leave blank to use the employee's standard daily rate.`, String(current));
     if (answer === null) return;
     const value = answer.trim() === '' ? null : Number(answer);
-    if (value !== null && (!Number.isFinite(value) || value < 0)) { notify('Enter a valid non-negative daily rate, or leave it blank.'); return; }
+    if (value !== null && (!Number.isFinite(value) || value <= 0)) { notify('Enter a daily rate greater than zero, or leave it blank.'); return; }
     try {
       await api(`/employee-site-assignments/${assignment.id}/daily-rate`, { method: 'PATCH', token, body: { dailyRateOverride: value } });
       await employeeAssignmentsState.reload();
