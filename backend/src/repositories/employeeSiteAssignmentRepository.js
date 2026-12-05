@@ -51,6 +51,8 @@ const findAllAssignments = async (supervisorUserId = null) => {
             esa.id,
             esa.employee_id,
             e.full_name AS employee_name,
+            e.payment_type,
+            e.daily_rate,
             esa.site_id,
             s.name AS site_name,
             s.location AS site_location,
