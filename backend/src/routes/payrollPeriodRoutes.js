@@ -9,6 +9,9 @@ const validate =
 const authenticate =
     require("../middleware/authMiddleware");
 
+const authorizeRoles =
+    require("../middleware/authorizeRole");
+
 const {
     createPayrollPeriodSchema,
     updatePayrollPeriodSchema
@@ -24,6 +27,7 @@ router.use(authenticate);
 // CREATE
 router.post(
     "/",
+    authorizeRoles("Admin", "Accounts"),
     validate(createPayrollPeriodSchema),
     controller.createPayrollPeriod
 );
@@ -46,6 +50,7 @@ router.get(
 // UPDATE
 router.put(
     "/:id",
+    authorizeRoles("Admin"),
     validate(updatePayrollPeriodSchema),
     controller.updatePayrollPeriod
 );
@@ -54,6 +59,7 @@ router.put(
 // DELETE
 router.delete(
     "/:id",
+    authorizeRoles("Admin", "Accounts"),
     controller.deletePayrollPeriod
 );
 
