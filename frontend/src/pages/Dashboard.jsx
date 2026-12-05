@@ -29,7 +29,7 @@ const roles = {
   'Store Manager': { heading: 'Warehouse operations', intro: 'Prioritize pending material approvals and stock levels.', actions: [['warehouses','Manage warehouses',Package],['issuances','Review material requests',ClipboardCheck],['inventory','Check inventory',Package]] }
 };
 export default function Dashboard({ token, setActive, user }) {
-  const [data, setData] = useState(null), [projects, setProjects] = useState([]), [requests, setRequests] = useState([]), [requestItems, setRequestItems] = useState([]), [loading, setLoading] = useState(true), [error, setError] = useState(''), [actionError, setActionError] = useState(''), [busyId, setBusyId] = useState(null);
+  const [data, setData] = useState(null), [projects, setProjects] = useState([]), [requests, setRequests] = useState([]), [requestItems, setRequestItems] = useState([]), [lowStock, setLowStock] = useState([]), [loading, setLoading] = useState(true), [error, setError] = useState(''), [actionError, setActionError] = useState(''), [busyId, setBusyId] = useState(null);
   const canReadProjects = hasPermission(user, 'projects', 'read');
   const canReadRequests = hasPermission(user, 'issuances', 'read');
   const canApprove = user?.role === 'Admin' || user?.role === 'Store Manager';
@@ -37,12 +37,15 @@ export default function Dashboard({ token, setActive, user }) {
   async function load() {
     setLoading(true); setError(''); setActionError('');
     const jobs = [api('/completion/dashboard', { token }).then(r => ['dashboard', unwrap(r)])];
+    // Load stock alerts from their dedicated endpoint so the dashboard cannot
+    // silently show stale/missing alerts when its summary payload is cached or incomplete.
+    if (canSeeStock) jobs.push(api('/completion/inventory/low-stock', { token }).then(r => ['lowStock', toRows(unwrap(r))]));
     if (canReadProjects) jobs.push(api('/projects', { token }).then(r => ['projects', toRows(unwrap(r))]));
     if (canReadRequests) jobs.push(api('/material-issuance-requests', { token }).then(r => ['requests', toRows(unwrap(r))]));
     if (canApprove) jobs.push(api('/material-issuance-items', { token }).then(r => ['requestItems', toRows(unwrap(r))]));
     const settled = await Promise.allSettled(jobs);
     let failures = [];
-    settled.forEach(result => { if (result.status === 'fulfilled') { const [k,v] = result.value; if (k === 'dashboard') setData(v); if (k === 'projects') setProjects(v); if (k === 'requests') setRequests(v); if (k === 'requestItems') setRequestItems(v); } else failures.push(result.reason?.message || 'A dashboard section could not load.'); });
+    settled.forEach(result => { if (result.status === 'fulfilled') { const [k,v] = result.value; if (k === 'dashboard') setData(v); if (k === 'lowStock') setLowStock(v); if (k === 'projects') setProjects(v); if (k === 'requests') setRequests(v); if (k === 'requestItems') setRequestItems(v); } else failures.push(result.reason?.message || 'A dashboard section could not load.'); });
     if (!settled.some(x => x.status === 'fulfilled' && x.value[0] === 'dashboard')) setError(failures[0] || 'Dashboard data is unavailable.');
     else if (failures.length) setError(`Some dashboard sections could not load: ${failures.join(' • ')}`);
     setLoading(false);
@@ -54,7 +57,7 @@ export default function Dashboard({ token, setActive, user }) {
   // The dashboard summary endpoint counts every active project globally, while
   // /projects is scoped to sites assigned to a Supervisor.
   const activeProjects = canReadProjects ? projects.filter(isOngoingProject).length : Number(obj.active_projects ?? 0);
-  const lowStock = Array.isArray(obj.low_stock_alerts) ? obj.low_stock_alerts : [];
+  
   const recent = Array.isArray(obj.recent_activity) ? obj.recent_activity : [];
   const pending = requests.filter(r => String(r.status || '').toLowerCase() === 'pending');
   const pendingCount = Math.max(pending.length, Number(obj.pending_approvals || 0));
