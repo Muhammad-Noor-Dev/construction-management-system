@@ -8,7 +8,7 @@ const MATRIX = [
   { p:/^\/contractor-payments(?:\/|$)/, read:['Admin','Management','Accounts'], write:['Admin','Accounts'] },
   { p:/^\/employees(?:\/|$)/, read:['Admin','Management','Accounts','Project Manager'], write:['Admin'] },
   { p:/^\/employee-site-assignments(?:\/|$)/, read:['Admin','Management','Accounts','Project Manager','Supervisor'], write:['Admin','Project Manager'] },
-  { p:/^\/attendance(?:\/|$)/, read:['Admin','Management','Accounts','Project Manager','Supervisor'], write:['Admin','Supervisor'] },
+  { p:/^\/attendance(?:\/|$)/, read:['Admin','Management','Accounts','Supervisor'], write:['Admin','Supervisor'] },
   { p:/^\/payroll-periods(?:\/|$)/, read:['Admin','Management','Accounts'], write:['Admin','Accounts'] },
   { p:/^\/payroll-records(?:\/|$)/, read:['Admin','Management','Accounts'], write:['Admin','Accounts'] },
   { p:/^\/payroll-deductions(?:\/|$)/, read:['Admin','Management','Accounts'], write:['Admin','Accounts'] },
