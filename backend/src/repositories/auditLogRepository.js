@@ -1,6 +1,5 @@
 const pool = require("../config/database");
 
-// CREATE AUDIT LOG
 const createLog = async ({
     user_id,
     action,
@@ -43,7 +42,6 @@ const createLog = async ({
     return result.rows[0];
 };
 
-// GET ALL
 const findAllLogs = async () => {
     const result = await pool.query(
         `
@@ -67,7 +65,6 @@ const findAllLogs = async () => {
     return result.rows;
 };
 
-// GET ONE
 const findLogById = async (id) => {
     const result = await pool.query(
         `
@@ -93,7 +90,6 @@ const findLogById = async (id) => {
     return result.rows[0] || null;
 };
 
-// GET BY USER
 const findLogsByUserId = async (userId) => {
     const result = await pool.query(
         `
@@ -119,7 +115,6 @@ const findLogsByUserId = async (userId) => {
     return result.rows;
 };
 
-// GET BY TABLE
 const findLogsByTable = async (tableName) => {
     const result = await pool.query(
         `
@@ -145,7 +140,6 @@ const findLogsByTable = async (tableName) => {
     return result.rows;
 };
 
-// CHECK USER
 const findUserById = async (userId) => {
     const result = await pool.query(
         `
