@@ -3,13 +3,11 @@ const repository =
 const pool = require("../config/database");
 
 
-// CREATE
 const createRequest = async (
     data,
     requestedBy
 ) => {
 
-    // Check site
     const siteExists =
         await repository.siteExists(
             data.site_id
@@ -23,7 +21,6 @@ const createRequest = async (
     }
 
 
-    // Check warehouse
     const warehouseExists =
         await repository.warehouseExists(
             data.warehouse_id
@@ -50,7 +47,6 @@ const createRequest = async (
 };
 
 
-// SUBMIT: move a completed Draft request into the Pending approval queue
 const submitRequest = async (id, requestedBy) => {
     const requestId = Number(id);
     const userId = Number(requestedBy);
@@ -99,14 +95,12 @@ const submitRequest = async (id, requestedBy) => {
 };
 
 
-// GET ALL
 const getAllRequests = async () => {
 
     return repository.findAllRequests();
 };
 
 
-// GET ONE
 const getRequestById = async (id) => {
 
     const request =
@@ -123,7 +117,6 @@ const getRequestById = async (id) => {
 };
 
 
-// APPROVE
 const approveRequest = async (
     id,
     approvedBy
@@ -168,7 +161,6 @@ const approveRequest = async (
 };
 
 
-// REJECT
 const rejectRequest = async (
     id,
     approvedBy,
