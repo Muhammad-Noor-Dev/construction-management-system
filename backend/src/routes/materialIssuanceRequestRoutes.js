@@ -25,7 +25,6 @@ const router = express.Router();
 router.use(authenticate);
 
 
-// CREATE REQUEST
 router.post(
     "/",
     authorizeRoles("Supervisor"),
@@ -36,7 +35,6 @@ router.post(
 );
 
 
-// SUBMIT: Supervisor submits a completed Draft request after stock validation.
 router.patch(
     "/:id/submit",
     authorizeRoles("Supervisor"),
@@ -44,21 +42,18 @@ router.patch(
 );
 
 
-// GET ALL
 router.get(
     "/",
     controller.getAllRequests
 );
 
 
-// GET ONE
 router.get(
     "/:id",
     controller.getRequestById
 );
 
 
-// APPROVE: only Admin and Store Manager may approve.
 router.patch(
     "/:id/approve",
     authorizeRoles("Admin", "Store Manager"),
@@ -66,7 +61,6 @@ router.patch(
 );
 
 
-// REJECT: only Admin and Store Manager may reject.
 router.patch(
     "/:id/reject",
     authorizeRoles("Admin", "Store Manager"),
