@@ -1,7 +1,6 @@
 const pool = require("../config/database");
 
 
-// CREATE
 const createCategory = async ({ name }) => {
 
     const result = await pool.query(
@@ -23,7 +22,6 @@ const createCategory = async ({ name }) => {
 };
 
 
-// GET ALL
 const findAllCategories = async () => {
 
     const result = await pool.query(
@@ -43,7 +41,6 @@ const findAllCategories = async () => {
 };
 
 
-// GET ONE
 const findCategoryById = async (id) => {
 
     const result = await pool.query(
@@ -66,7 +63,6 @@ const findCategoryById = async (id) => {
 };
 
 
-// CHECK NAME
 const categoryNameExists = async (
     name,
     excludeId = null
@@ -96,7 +92,6 @@ const categoryNameExists = async (
 };
 
 
-// UPDATE
 const updateCategory = async (
     id,
     { name }
@@ -125,7 +120,6 @@ const updateCategory = async (
 };
 
 
-// DELETE
 const deleteCategory = async (id) => {
 
     const result = await pool.query(
