@@ -32,7 +32,7 @@ export const modules = [
 export const ROLE_PERMISSIONS = {
   Admin: { read: '*', write: '*' },
   Management: { read: ['projects','clients','contractors','project-contractors','ratings','client-payments','contractor-payments','employees','assignments','attendance','warehouses','categories','items','stock','transactions','issuances','issuance-items','site-materials','sites','project-costs'], write: [] },
-  Accounts: { read: ['clients','projects','contractors','client-payments','contractor-payments','employees','assignments','attendance','categories','items','sites','project-costs'], write: ['clients','client-payments','contractor-payments','payslips'] },
+  Accounts: { read: ['clients','projects','contractors','client-payments','contractor-payments','employees','assignments','attendance','categories','items','sites','project-costs'], write: ['clients','client-payments','contractor-payments'] },
   'Project Manager': { read: ['projects','clients','contractors','project-contractors','ratings','employees','assignments','attendance','warehouses','categories','items','stock','transactions','issuances','issuance-items','site-materials','sites','project-costs'], write: ['projects','clients','contractors','project-contractors','ratings','assignments','sites','project-costs','site-materials'] },
   Supervisor: { read: ['projects','sites','attendance','assignments','issuances','issuance-items','warehouses','items','categories','stock','site-materials'], write: ['attendance','issuances','issuance-items'] },
   'Store Manager': { read: ['warehouses','categories','items','stock','transactions','issuances','issuance-items','site-materials'], write: ['warehouses','categories','items','stock','transactions','issuances','site-materials'] }
@@ -51,8 +51,6 @@ export const MODULE_ACTIONS = {
   'site-materials': { create: true, edit: true, delete: true }, 'project-contractors': { create: true, edit: true, delete: true },
   'project-costs': { create: true, edit: true, delete: true }, 'client-payments': { create: true, edit: true, delete: true },
   'contractor-payments': { create: true, edit: true, delete: true }, ratings: { create: true, edit: true, delete: true },
-  'payroll-periods': { create: true, edit: true, delete: true }, 'payroll-records': { create: true, edit: true, delete: true },
-  'payroll-deductions': { create: true, edit: true, delete: true }, payslips: { create: true, delete: true },
   users: { create: true, edit: true, deactivate: true }, settings: { create: true, edit: true, delete: true }, audit: {}
 };
 
