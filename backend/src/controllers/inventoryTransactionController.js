@@ -2,7 +2,6 @@ const service =
     require("../services/inventoryTransactionService");
 
 
-// CREATE
 const createTransaction = async (
     req,
     res
@@ -52,7 +51,6 @@ const createTransaction = async (
 };
 
 
-// GET ALL
 const getAllTransactions = async (
     req,
     res
@@ -92,7 +90,6 @@ const getAllTransactions = async (
 };
 
 
-// GET ONE
 const getTransactionById = async (
     req,
     res
