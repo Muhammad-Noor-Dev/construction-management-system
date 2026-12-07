@@ -1,23 +1,12 @@
--- HR Builders CMS - CLEAN COMPLETE DATABASE SETUP
--- Generated from the project's schema.sql + 001_project_costs.sql + 002_full_completion.sql
--- Corrected: audit INSERT events are stored as CREATE to satisfy chk_audit_action.
--- Run this entire file once on the EMPTY cms_database database.
 
 DROP SCHEMA IF EXISTS public CASCADE;
 CREATE SCHEMA public;
 
 BEGIN;
 
--- ============================================================
--- HR BUILDERS CONSTRUCTION MANAGEMENT SYSTEM
--- PostgreSQL Database Schema
--- ============================================================
 
 
 
--- ============================================================
--- 0. CLEAN START
--- ============================================================
 
 DROP TABLE IF EXISTS audit_logs CASCADE;
 DROP TABLE IF EXISTS system_settings CASCADE;
@@ -56,9 +45,6 @@ DROP TABLE IF EXISTS users CASCADE;
 DROP TABLE IF EXISTS roles CASCADE;
 
 
--- ============================================================
--- 1. ROLES
--- ============================================================
 
 CREATE TABLE roles (
     id SERIAL PRIMARY KEY,
@@ -67,9 +53,6 @@ CREATE TABLE roles (
 );
 
 
--- ============================================================
--- 2. USERS
--- ============================================================
 
 CREATE TABLE users (
     id SERIAL PRIMARY KEY,
@@ -89,9 +72,6 @@ CREATE TABLE users (
 );
 
 
--- ============================================================
--- 3. CLIENTS
--- ============================================================
 
 CREATE TABLE clients (
     id SERIAL PRIMARY KEY,
@@ -106,9 +86,6 @@ CREATE TABLE clients (
 );
 
 
--- ============================================================
--- 4. PROJECTS
--- ============================================================
 
 CREATE TABLE projects (
     id SERIAL PRIMARY KEY,
@@ -159,9 +136,6 @@ CREATE TABLE projects (
 );
 
 
--- ============================================================
--- 5. SITES
--- ============================================================
 
 CREATE TABLE sites (
     id SERIAL PRIMARY KEY,
@@ -182,9 +156,6 @@ CREATE TABLE sites (
 );
 
 
--- ============================================================
--- 5A. SUPERVISOR SITE RESPONSIBILITY
--- ============================================================
 
 CREATE TABLE supervisor_site_assignments (
     id SERIAL PRIMARY KEY,
@@ -222,9 +193,6 @@ CREATE INDEX idx_supervisor_site_site
     ON supervisor_site_assignments(site_id);
 
 
--- ============================================================
--- 6. CONTRACTORS
--- ============================================================
 
 CREATE TABLE contractors (
     id SERIAL PRIMARY KEY,
@@ -238,9 +206,6 @@ CREATE TABLE contractors (
 );
 
 
--- ============================================================
--- 7. PROJECT / SITE CONTRACTOR ASSIGNMENTS
--- ============================================================
 
 CREATE TABLE project_contractors (
     id SERIAL PRIMARY KEY,
@@ -281,9 +246,6 @@ CREATE TABLE project_contractors (
 );
 
 
--- ============================================================
--- 8. CONTRACTOR PAYMENTS
--- ============================================================
 
 CREATE TABLE contractor_payments (
     id SERIAL PRIMARY KEY,
@@ -320,9 +282,6 @@ CREATE TABLE contractor_payments (
 );
 
 
--- ============================================================
--- 9. CONTRACTOR RATINGS
--- ============================================================
 
 CREATE TABLE contractor_ratings (
     id SERIAL PRIMARY KEY,
@@ -359,9 +318,6 @@ CREATE TABLE contractor_ratings (
 );
 
 
--- ============================================================
--- 10. CLIENT PAYMENTS
--- ============================================================
 
 CREATE TABLE client_payments (
     id SERIAL PRIMARY KEY,
@@ -398,9 +354,6 @@ CREATE TABLE client_payments (
 );
 
 
--- ============================================================
--- 11. EMPLOYEES
--- ============================================================
 
 CREATE TABLE employees (
     id SERIAL PRIMARY KEY,
@@ -445,9 +398,6 @@ CREATE TABLE employees (
 );
 
 
--- ============================================================
--- 12. EMPLOYEE SITE ASSIGNMENTS
--- ============================================================
 
 CREATE TABLE employee_site_assignments (
     id SERIAL PRIMARY KEY,
@@ -487,9 +437,6 @@ CREATE TABLE employee_site_assignments (
 );
 
 
--- ============================================================
--- 13. ATTENDANCE
--- ============================================================
 
 CREATE TABLE attendance (
     id SERIAL PRIMARY KEY,
@@ -532,9 +479,6 @@ CREATE TABLE attendance (
 );
 
 
--- ============================================================
--- 14. WAREHOUSES
--- ============================================================
 
 CREATE TABLE warehouses (
     id SERIAL PRIMARY KEY,
@@ -545,9 +489,6 @@ CREATE TABLE warehouses (
 );
 
 
--- ============================================================
--- 15. INVENTORY CATEGORIES
--- ============================================================
 
 CREATE TABLE inventory_categories (
     id SERIAL PRIMARY KEY,
@@ -556,9 +497,6 @@ CREATE TABLE inventory_categories (
 );
 
 
--- ============================================================
--- 16. INVENTORY ITEMS
--- ============================================================
 
 CREATE TABLE inventory_items (
     id SERIAL PRIMARY KEY,
@@ -583,9 +521,6 @@ CREATE TABLE inventory_items (
 );
 
 
--- ============================================================
--- 17. WAREHOUSE STOCK
--- ============================================================
 
 CREATE TABLE warehouse_stock (
     id SERIAL PRIMARY KEY,
@@ -614,9 +549,6 @@ CREATE TABLE warehouse_stock (
 );
 
 
--- ============================================================
--- 18. MATERIAL ISSUANCE REQUESTS
--- ============================================================
 
 CREATE TABLE material_issuance_requests (
     id SERIAL PRIMARY KEY,
@@ -665,9 +597,6 @@ CREATE TABLE material_issuance_requests (
 );
 
 
--- ============================================================
--- 19. MATERIAL ISSUANCE ITEMS
--- ============================================================
 
 CREATE TABLE material_issuance_items (
     id SERIAL PRIMARY KEY,
@@ -695,9 +624,6 @@ CREATE TABLE material_issuance_items (
 );
 
 
--- ============================================================
--- 20. INVENTORY TRANSACTIONS
--- ============================================================
 
 CREATE TABLE inventory_transactions (
     id SERIAL PRIMARY KEY,
@@ -762,9 +688,6 @@ CREATE TABLE inventory_transactions (
 );
 
 
--- ============================================================
--- 21. SITE MATERIAL RECORDS
--- ============================================================
 
 CREATE TABLE site_material_records (
     id SERIAL PRIMARY KEY,
@@ -805,9 +728,6 @@ CREATE TABLE site_material_records (
 );
 
 
--- ============================================================
--- 22. PAYROLL PERIODS
--- ============================================================
 
 CREATE TABLE payroll_periods (
     id SERIAL PRIMARY KEY,
@@ -855,9 +775,6 @@ CREATE TABLE payroll_periods (
 );
 
 
--- ============================================================
--- 23. PAYROLL RECORDS
--- ============================================================
 
 CREATE TABLE payroll_records (
     id SERIAL PRIMARY KEY,
@@ -907,9 +824,6 @@ CREATE TABLE payroll_records (
 );
 
 
--- ============================================================
--- 24. PAYROLL DEDUCTIONS
--- ============================================================
 
 CREATE TABLE payroll_deductions (
     id SERIAL PRIMARY KEY,
@@ -929,9 +843,6 @@ CREATE TABLE payroll_deductions (
 );
 
 
--- ============================================================
--- 25. PAYSLIPS
--- ============================================================
 
 CREATE TABLE payslips (
     id SERIAL PRIMARY KEY,
@@ -946,9 +857,6 @@ CREATE TABLE payslips (
 );
 
 
--- ============================================================
--- 26. SYSTEM SETTINGS
--- ============================================================
 
 CREATE TABLE system_settings (
     id SERIAL PRIMARY KEY,
@@ -966,9 +874,6 @@ CREATE TABLE system_settings (
 );
 
 
--- ============================================================
--- 27. AUDIT LOGS
--- ============================================================
 
 CREATE TABLE audit_logs (
     id SERIAL PRIMARY KEY,
@@ -997,9 +902,6 @@ CREATE TABLE audit_logs (
 );
 
 
--- ============================================================
--- 28. INDEXES
--- ============================================================
 
 CREATE INDEX idx_users_role_id
     ON users(role_id);
@@ -1086,9 +988,6 @@ CREATE INDEX idx_audit_logs_created_at
     ON audit_logs(created_at);
 
 
--- ============================================================
--- 29. INITIAL ROLES
--- ============================================================
 
 INSERT INTO roles (name) VALUES
     ('Admin'),
@@ -1099,9 +998,6 @@ INSERT INTO roles (name) VALUES
     ('Store Manager');
 
 
--- ============================================================
--- 30. DEFAULT SYSTEM SETTINGS
--- ============================================================
 
 INSERT INTO system_settings
     (setting_key, setting_value, description)
@@ -1113,11 +1009,7 @@ VALUES
     );
 
 
--- ============================================================
--- FINISH
--- ============================================================
 
--- Run this once against the existing CMS PostgreSQL database.
 CREATE TABLE IF NOT EXISTS project_costs (
     id SERIAL PRIMARY KEY,
     project_id INTEGER NOT NULL,
@@ -1145,8 +1037,6 @@ CREATE TABLE IF NOT EXISTS project_costs (
 CREATE INDEX IF NOT EXISTS idx_project_costs_project_id ON project_costs(project_id);
 CREATE INDEX IF NOT EXISTS idx_project_costs_site_id ON project_costs(site_id);
 
--- HR Builders CMS - Full backend completion migration
--- Run once against the existing CMS PostgreSQL database.
 
 
 CREATE TABLE IF NOT EXISTS project_costs (
