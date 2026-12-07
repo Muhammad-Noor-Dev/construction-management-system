@@ -26,4 +26,4 @@ The UI reflects the authenticated user's role, but the backend remains the autho
 
 ## Notes
 
-This is a frontend-only patch. The backend and database were not changed. All 41 JavaScript/JSX files passed syntax transpilation, but a full production build and end-to-end runtime test could not be completed in this environment. See `FRONTEND_PATCH_NOTES.md` for details.
+This branch removes Reports and Payroll/Payslip functionality from the frontend and backend while retaining the existing database schema. A production build and end-to-end runtime test have not yet been run for this branch. See `FRONTEND_PATCH_NOTES.md` for scope and verification steps.
