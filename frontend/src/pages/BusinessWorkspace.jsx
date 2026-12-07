@@ -922,7 +922,7 @@ function GenericHome({ token, user, title, icon: Icon, endpoint, setModal, notif
     </WorkspaceHeader>
     {title === 'Administration' && <div className="account-callout"><b>Administration vs workforce</b><span>Employees are workforce records. System accounts are login identities with roles and permissions. Only give a login to staff who need to access the application, and assign the least-privileged role that fits their duties.</span></div>}
     {title === 'Administration' && <Section title="Supervisor site access" eyebrow="SITE RESPONSIBILITY" action={<button className="secondary small-btn" onClick={supervisorAssignments.reload}>Refresh assignments</button>}>
-      <p className="muted">Assign each Supervisor only to the sites they are responsible for. They can then view those site rosters and update daily-rate overrides for Daily Rate workers there.</p>
+      <p className="muted">Assign each Supervisor only to the sites they are responsible for. They can then view the rosters for those sites.</p>
       <div className="form-grid">
         <Field label="Supervisor account"><select value={selectedSupervisor} onChange={e => setSelectedSupervisor(e.target.value)}><option value="">Select Supervisor</option>{supervisors.map(u => <option key={u.id} value={u.id}>{u.full_name || u.fullName} · {u.email}</option>)}</select></Field>
         <Field label="Site"><select value={selectedSite} onChange={e => setSelectedSite(e.target.value)}><option value="">Select site</option>{availableSites.rows.map(s => <option key={s.id} value={s.id}>{s.project_name} · {s.name}</option>)}</select></Field>
