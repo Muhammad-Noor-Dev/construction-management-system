@@ -182,10 +182,19 @@ const deactivateEmployee = async (id) => {
 };
 
 
+const activateEmployee = async (id) => {
+    const existingEmployee = await employeeRepository.findEmployeeById(id);
+    if (!existingEmployee) throw new Error("Employee not found");
+    if (existingEmployee.is_active) throw new Error("Employee is already active");
+    return employeeRepository.activateEmployee(id);
+};
+
+
 module.exports = {
     createEmployee,
     getAllEmployees,
     getEmployeeById,
     updateEmployee,
-    deactivateEmployee
+    deactivateEmployee,
+    activateEmployee
 };
