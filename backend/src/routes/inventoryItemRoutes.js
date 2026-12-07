@@ -20,7 +20,6 @@ const router = express.Router();
 router.use(authenticate);
 
 
-// CREATE
 router.post(
     "/",
     validate(inventoryItemSchema),
@@ -28,21 +27,18 @@ router.post(
 );
 
 
-// GET ALL
 router.get(
     "/",
     controller.getAllItems
 );
 
 
-// GET ONE
 router.get(
     "/:id",
     controller.getItemById
 );
 
 
-// UPDATE
 router.put(
     "/:id",
     validate(inventoryItemSchema),
@@ -50,7 +46,6 @@ router.put(
 );
 
 
-// DELETE
 router.delete(
     "/:id",
     controller.deleteItem
