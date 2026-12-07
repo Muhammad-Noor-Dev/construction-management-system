@@ -14,12 +14,10 @@ const router = express.Router();
 
 router.use(authenticate);
 
-// Read-only assignment visibility for roles that need project/site information.
 router.get("/project/:projectId", controller.getProjectContractorsByProjectId);
 router.get("/site/:siteId/team", controller.getProjectContractorsBySiteId);
 router.get("/contractor/:contractorId/assignments", controller.getProjectContractorsByContractorId);
 
-// Assignment management is restricted to Admin and Project Manager.
 router.post(
     "/",
     authorizeRoles("Admin", "Project Manager"),
