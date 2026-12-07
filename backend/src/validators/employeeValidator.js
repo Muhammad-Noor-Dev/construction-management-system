@@ -1,11 +1,11 @@
 const { z } = require("zod");
 
 const normalizeCnic = value => value.replace(/\D/g, "").replace(/^(\d{5})(\d{7})(\d)$/, "$1-$2-$3");
-const validCnic = value => /^[0-9- ]+$/.test(value) && /^\d{13}$/.test(value.replace(/\D/g, ""));
+const validCnic = value => /^(?:\d{13}|\d{5}-\d{7}-\d)$/.test(value);
 const normalizePhone = value => {
     const digits = value.replace(/\D/g, "");
-    const national = digits.startsWith("92") ? digits.slice(2) : digits;
-    return `+92 ${national.slice(1, 4)} ${national.slice(4)}`;
+    const national = digits.startsWith("92") ? digits.slice(2) : digits.startsWith("0") ? digits.slice(1) : digits;
+    return `+92 ${national.slice(0, 3)} ${national.slice(3)}`;
 };
 const validPhone = value => /^[+0-9()\s-]+$/.test(value) && (() => {
     const digits = value.replace(/\D/g, "");
