@@ -1,7 +1,6 @@
 const service =
     require("../services/auditLogService");
 
-// CREATE
 const createLog = async (req, res) => {
 
     try {
@@ -32,7 +31,6 @@ const createLog = async (req, res) => {
     }
 };
 
-// GET ALL
 const getAllLogs = async (req, res) => {
 
     try {
@@ -61,7 +59,6 @@ const getAllLogs = async (req, res) => {
     }
 };
 
-// GET ONE
 const getLogById = async (req, res) => {
 
     try {
@@ -97,7 +94,6 @@ const getLogById = async (req, res) => {
     }
 };
 
-// GET BY USER
 const getLogsByUser = async (req, res) => {
 
     try {
@@ -136,7 +132,6 @@ const getLogsByUser = async (req, res) => {
     }
 };
 
-// GET BY TABLE
 const getLogsByTable = async (req, res) => {
 
     try {
