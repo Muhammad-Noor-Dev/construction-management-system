@@ -2,7 +2,6 @@ const repository =
     require("../repositories/warehouseStockRepository");
 
 
-// CREATE
 const createStock = async (data) => {
 
     const warehouseExists =
@@ -49,14 +48,12 @@ const createStock = async (data) => {
 };
 
 
-// GET ALL
 const getAllStock = async () => {
 
     return repository.findAllStock();
 };
 
 
-// GET ONE
 const getStockById = async (id) => {
 
     const stock =
@@ -73,7 +70,6 @@ const getStockById = async (id) => {
 };
 
 
-// UPDATE
 const updateStock = async (
     id,
     data
@@ -138,7 +134,6 @@ const updateStock = async (
 };
 
 
-// DELETE
 const deleteStock = async (id) => {
 
     const existing =
