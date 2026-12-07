@@ -1,7 +1,6 @@
 const pool = require("../config/database");
 
 
-// CREATE ITEM
 const createItem = async ({
     request_id,
     item_id,
@@ -34,7 +33,6 @@ const createItem = async ({
 };
 
 
-// GET ALL ITEMS
 const findAllItems = async () => {
 
     const result = await pool.query(
@@ -63,7 +61,6 @@ const findAllItems = async () => {
 };
 
 
-// GET ITEMS BY REQUEST
 const findItemsByRequestId = async (
     requestId
 ) => {
@@ -97,7 +94,6 @@ const findItemsByRequestId = async (
 };
 
 
-// GET ONE
 const findItemById = async (id) => {
 
     const result = await pool.query(
@@ -129,7 +125,6 @@ const findItemById = async (id) => {
 };
 
 
-// CHECK REQUEST
 const findRequest = async (
     requestId
 ) => {
@@ -160,7 +155,6 @@ const findRequest = async (
 };
 
 
-// CHECK INVENTORY ITEM
 const findInventoryItem = async (
     itemId
 ) => {
@@ -187,7 +181,6 @@ const findInventoryItem = async (
 };
 
 
-// DELETE ITEM
 const deleteItem = async (
     id
 ) => {
