@@ -83,7 +83,6 @@ export default function BusinessWorkspace({ root, routeIds = [], routeStack = nu
 
   const current = stack[stack.length - 1] || { type: root };
 
-  // Restore the selected detail page from the URL after refresh or direct navigation.
   useEffect(() => {
     if (Array.isArray(routeStack) && routeStack.length) { setStack(routeStack); return; }
     if (!routeIds?.length) return;
