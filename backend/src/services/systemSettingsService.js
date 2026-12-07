@@ -10,7 +10,6 @@ const validateSettingValue = (key, value) => {
     }
 };
 
-// CREATE
 const createSetting = async (data) => {
 
     validateSettingValue(data.setting_key, data.setting_value);
@@ -57,12 +56,10 @@ const createSetting = async (data) => {
     });
 };
 
-// GET ALL
 const getAllSettings = async () => {
     return repository.findAllSettings();
 };
 
-// GET BY KEY
 const getSettingByKey = async (
     settingKey
 ) => {
@@ -81,7 +78,6 @@ const getSettingByKey = async (
     return setting;
 };
 
-// GET BY ID
 const getSettingById = async (id) => {
 
     const setting =
@@ -96,7 +92,6 @@ const getSettingById = async (id) => {
     return setting;
 };
 
-// UPDATE
 const updateSetting = async (
     settingKey,
     data
@@ -146,7 +141,6 @@ const updateSetting = async (
     );
 };
 
-// DELETE
 const deleteSetting = async (
     settingKey
 ) => {
