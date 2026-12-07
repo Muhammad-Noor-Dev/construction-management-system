@@ -1601,7 +1601,7 @@ function ContractorAssignmentForm({ modal, close, token, notify }) {
 }
 
 function EmployeeAssignmentForm({ modal, close, token, notify }) {
-  const employees = modal.employees || [];
+  const employees = (modal.employees || []).filter(employee => (employee.is_active ?? employee.isActive) !== false);
   const [f, setF] = useState({ employeeId: '', siteId: modal.siteId || '', startDate: today(), endDate: '', dailyRateOverride: '' });
   const save = async () => {
     if (!f.employeeId || !f.siteId || !f.startDate) { notify('Select an employee, site, and start date.'); return; }
