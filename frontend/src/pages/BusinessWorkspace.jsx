@@ -11,6 +11,9 @@ import AttendanceWorkspace from './AttendanceWorkspace';
 const cents = v => Math.round((Number(v || 0) + Number.EPSILON) * 100) / 100;
 const money = (v) => `Rs. ${cents(v).toLocaleString('en-PK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const pct = (v) => Math.max(0, Math.min(100, Number(v || 0)));
+const normalizeCnicInput = value => { const digits = value.replace(/\D/g, '').slice(0, 13); return digits.length > 12 ? `${digits.slice(0, 5)}-${digits.slice(5, 12)}-${digits.slice(12)}` : digits.length > 5 ? `${digits.slice(0, 5)}-${digits.slice(5)}` : digits; };
+const isValidPakistaniCnic = value => /^\d{5}-\d{7}-\d$/.test(normalizeCnicInput(value)) && normalizeCnicInput(value).replace(/\D/g, '').length === 13;
+const isValidPakistaniPhone = value => { if (!String(value || '').trim()) return true; if (!/^[+0-9()\s-]+$/.test(value)) return false; const digits = value.replace(/\D/g, ''); return /^03\d{9}$/.test(digits) || /^923\d{9}$/.test(digits); };
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
 
 function Field({ label, children }) {
@@ -615,13 +618,27 @@ function ContractorDetail({ token, user, id, back, open, setModal, notify }) {
 function EmployeesHome({ token, user, search, open, setModal, notify }) {
   const [viewMode, setViewMode] = useState('grid');
   const { rows, loading, error, reload } = useRows('/employees', token);
-  const list = rows.filter(x => JSON.stringify(x).toLowerCase().includes(search.toLowerCase()));
+  const matches = rows.filter(x => JSON.stringify(x).toLowerCase().includes(search.toLowerCase()));
+  const activeEmployees = matches.filter(e => (e.is_active ?? e.isActive) !== false);
+  const inactiveEmployees = matches.filter(e => (e.is_active ?? e.isActive) === false);
+  const canWrite = hasPermission(user, 'employees', 'write');
+  const renderEmployee = (e, inactive) => <Card key={e.id} icon={Users} title={e.full_name || e.fullName} subtitle={e.job_title || e.jobTitle || 'Employee'} meta={[e.phone || 'No phone', inactive ? 'Inactive' : 'Active']} onClick={() => open('employee', e.id)} actions={canWrite ? inactive ? <button className="primary small-btn" onClick={async () => { if (!window.confirm(`Reactivate ${e.full_name || e.fullName}?`)) return; try { await api(`/employees/${e.id}/activate`, { method: 'PATCH', token, body: {} }); await reload(); notify('Employee reactivated successfully.'); } catch (err) { setModal({ type: 'notice', message: `Employee could not be activated: ${err.message}` }); } }}>Activate</button> : <button className="secondary small-btn" onClick={async () => { if (!window.confirm(`Deactivate ${e.full_name || e.fullName}? They will remain in HR history but cannot be assigned to new work.`)) return; try { await api(`/employees/${e.id}/deactivate`, { method: 'PATCH', token, body: {} }); await reload(); notify('Employee moved to inactive employees.'); } catch (err) { setModal({ type: 'notice', message: `Employee could not be deactivated: ${err.message}` }); } }}>Deactivate</button> : null} />;
   return <div className="page biz-page">
-    <WorkspaceHeader eyebrow="WORKFORCE" title="Employees" action={<div className="head-actions"><ViewToggle value={viewMode} onChange={setViewMode} />{hasPermission(user, 'employees', 'write') && <button className="primary" onClick={() => setModal({ type: 'employee', reload, token, notify, user })}>
-      <Plus size={16} /> New employee</button>}</div>}>
+    <WorkspaceHeader eyebrow="WORKFORCE" title="Employees" action={<div className="head-actions"><ViewToggle value={viewMode} onChange={setViewMode} />{canWrite && <button className="primary" onClick={() => setModal({ type: 'employee', reload, token, notify, user })}><Plus size={16} /> New employee</button>}</div>}>
       <p className="muted">Open an employee to see site assignment and employment information without entering IDs.</p>
-    </WorkspaceHeader>{error && <div className="error">{error}</div>}{loading ? <div className="loading">Loading employees…</div> : <div className={viewMode === 'grid' ? 'biz-grid' : 'biz-list'}>{list.map(e => <Card key={e.id} icon={Users} title={e.full_name || e.fullName} subtitle={e.job_title || e.jobTitle || 'Employee'} meta={[e.phone || 'No phone', (e.is_active ?? e.isActive) === false ? 'Inactive' : 'Active']} onClick={() => open('employee', e.id)} actions={hasPermission(user, 'employees', 'write') && (e.is_active ?? e.isActive) !== false ? <button className="secondary small-btn" onClick={async () => { if (!window.confirm(`Deactivate ${e.full_name || e.fullName}? They will remain in HR history but should not be assigned to new work.`)) return; try { await api(`/employees/${e.id}/deactivate`, { method: 'PATCH', token, body: {} }); await reload(); } catch (err) { setModal({ type: 'notice', message: `Employee could not be deactivated: ${err.message}` }); } }}>Deactivate</button> : null} />)}</div>}</div>
+    </WorkspaceHeader>
+    {error && <div className="error">{error}</div>}
+    {loading ? <div className="loading">Loading employees…</div> : <>
+      <Section title="Active employees" eyebrow={`${activeEmployees.length} ACTIVE`}>
+        {activeEmployees.length ? <div className={viewMode === 'grid' ? 'biz-grid' : 'biz-list'}>{activeEmployees.map(e => renderEmployee(e, false))}</div> : <div className="inline-empty">No active employees found.</div>}
+      </Section>
+      <Section title="Inactive employees" eyebrow={`${inactiveEmployees.length} DISABLED`}>
+        {inactiveEmployees.length ? <div className={viewMode === 'grid' ? 'biz-grid' : 'biz-list'}>{inactiveEmployees.map(e => renderEmployee(e, true))}</div> : <div className="inline-empty">No inactive employees.</div>}
+      </Section>
+    </>}
+  </div>;
 }
+
 function EmployeeDetail({ token, user, id, back, setModal }) {
   const [assignmentViewMode, setAssignmentViewMode] = useState('grid');
   const employeeState = useRows(`/employees/${id}`, token);
@@ -922,12 +939,8 @@ function GenericHome({ token, user, title, icon: Icon, endpoint, setModal, notif
   async function assignSupervisorSite() {
     if (!selectedSupervisor || !selectedSite) { notify?.('Select a Supervisor and a site.'); return; }
     setSavingSiteAccess(true);
-    try {
-      await api('/supervisor-site-assignments', { method: 'POST', token, body: { supervisorUserId: Number(selectedSupervisor), siteId: Number(selectedSite) } });
-      setSelectedSupervisor(''); setSelectedSite('');
-      await supervisorAssignments.reload();
-      notify?.('Supervisor site access assigned.');
-    } catch (e) { notify?.(e.message); }
+    try { await api('/supervisor-site-assignments', { method: 'POST', token, body: { supervisorUserId: Number(selectedSupervisor), siteId: Number(selectedSite) } }); setSelectedSupervisor(''); setSelectedSite(''); await supervisorAssignments.reload(); notify?.('Supervisor site access assigned.'); }
+    catch (e) { notify?.(e.message); }
     finally { setSavingSiteAccess(false); }
   }
   async function removeSupervisorSite(id) {
@@ -935,6 +948,9 @@ function GenericHome({ token, user, title, icon: Icon, endpoint, setModal, notif
     try { await api(`/supervisor-site-assignments/${id}`, { method: 'DELETE', token }); await supervisorAssignments.reload(); notify?.('Supervisor site access removed.'); }
     catch (e) { notify?.(e.message); }
   }
+  const activeAccounts = rows.filter(r => (r.is_active ?? r.isActive ?? true) !== false);
+  const disabledAccounts = rows.filter(r => (r.is_active ?? r.isActive) === false);
+  const accountCard = (r, inactive) => <Card key={r.id} icon={Icon} title={r.full_name || r.fullName || r.name || r.email} subtitle={r.role_name || r.role || r.email || ''} meta={[r.email || '', inactive ? 'Disabled — sign-in blocked' : 'Active']} actions={user?.role === 'Admin' && r.id ? <><button className="secondary small-btn" onClick={() => setModal?.({ type: 'userAccount', user: r, onCreated: reload })}>Edit account</button>{inactive ? <button className="primary small-btn" onClick={async () => { try { await api(`/users/${r.id}`, { method: 'PUT', token, body: { fullName: r.full_name || r.fullName, email: r.email, roleId: Number(r.role_id ?? r.roleId), isActive: true } }); await reload(); notify?.('Login reactivated successfully.'); } catch (e) { notify?.(`Account could not be activated: ${e.message}`); } }}>Activate</button> : (r.role_name || r.role) === 'Admin' ? <span className="muted">Protected Admin account</span> : <button className="secondary small-btn" onClick={async () => { try { await api(`/users/${r.id}`, { method: 'PUT', token, body: { fullName: r.full_name || r.fullName, email: r.email, roleId: Number(r.role_id ?? r.roleId), isActive: false } }); await reload(); notify?.('Login disabled and moved to Disabled accounts.'); } catch (e) { notify?.(`Account status was not changed: ${e.message}`); } }}>Disable login</button>}</> : null} />;
   return <div className="page biz-page">
     <WorkspaceHeader eyebrow="WORKSPACE" title={title} action={title === 'Administration' && <button className="secondary" onClick={() => onNavigate?.('audit', [])}>Open audit logs</button>}>
       <p className="muted">{title === 'Administration' ? 'Review, edit, enable, or disable existing login accounts. New staff logins are created from the workforce creation workflow.' : 'Manage this area through the connected records and existing backend workflows.'}</p>
@@ -950,9 +966,13 @@ function GenericHome({ token, user, title, icon: Icon, endpoint, setModal, notif
       {supervisorAssignments.loading ? <div className="loading">Loading site access…</div> : supervisorAssignments.error ? <div className="error">{supervisorAssignments.error}</div> : supervisorAssignments.rows.length ? <div className="biz-table"><table><thead><tr><th>Supervisor</th><th>Project</th><th>Site</th><th>Action</th></tr></thead><tbody>{supervisorAssignments.rows.map(a => <tr key={a.id}><td>{a.supervisor_name}<br/><small>{a.supervisor_email}</small></td><td>{a.project_name}</td><td>{a.site_name}</td><td><button className="secondary small-btn" onClick={() => removeSupervisorSite(a.id)}>Remove access</button></td></tr>)}</tbody></table></div> : <div className="inline-empty">No Supervisor site assignments yet.</div>}
     </Section>}
     {error && <div className="error">{error}</div>}
-    {loading ? <div className="loading">Loading…</div> : <div className="biz-grid">{rows.slice(0, 40).map((r, i) => <Card key={r.id || i} icon={Icon} title={r.name || r.full_name || r.status || `Record ${i + 1}`} subtitle={r.description || r.email || r.role_name || r.role || ''} meta={Object.entries(r).filter(([k]) => !['id', 'password_hash', 'password'].includes(k)).slice(0, 2).map(([k, v]) => `${k.replaceAll('_', ' ')}: ${nice(v)}`)} actions={title === 'Administration' && user?.role === 'Admin' && r.id ? <><button className="secondary small-btn" onClick={() => setModal?.({ type: 'userAccount', user: r, onCreated: reload })}>Edit account</button>{(r.role_name || r.role) === 'Admin' && (r.is_active ?? r.isActive ?? true) ? <span className="muted">Protected Admin account</span> : <button className="secondary small-btn" onClick={async () => { try { const isActive = r.is_active ?? r.isActive ?? true; await api(`/users/${r.id}`, { method: 'PUT', token, body: { fullName: r.full_name || r.fullName, email: r.email, roleId: Number(r.role_id ?? r.roleId), isActive: !isActive } }); await reload() } catch (e) { notify?.(`Account status was not changed: ${e.message}`) } }}>{(r.is_active ?? r.isActive ?? true) ? 'Disable login' : 'Enable login'}</button>}</> : null} />)}</div>}
-  </div>
+    {loading ? <div className="loading">Loading…</div> : title === 'Administration' ? <>
+      <Section title="Active accounts" eyebrow={`${activeAccounts.length} ACTIVE`}><div className="biz-grid">{activeAccounts.slice(0, 40).map(r => accountCard(r, false))}</div></Section>
+      <Section title="Disabled accounts" eyebrow={`${disabledAccounts.length} DISABLED`}>{disabledAccounts.length ? <div className="biz-grid">{disabledAccounts.map(r => accountCard(r, true))}</div> : <div className="inline-empty">No disabled login accounts.</div>}</Section>
+    </> : <div className="biz-grid">{rows.slice(0, 40).map((r, i) => <Card key={r.id || i} icon={Icon} title={r.name || r.full_name || r.status || `Record ${i + 1}`} subtitle={r.description || r.email || r.role_name || r.role || ''} meta={Object.entries(r).filter(([k]) => !['id', 'password_hash', 'password'].includes(k)).slice(0, 2).map(([k, v]) => `${k.replaceAll('_', ' ')}: ${nice(v)}`)} />)}</div>}
+  </div>;
 }
+
 function GlobalLowStockThreshold({ token, notify, onSaved }) {
   const [value, setValue] = useState('0');
   const [exists, setExists] = useState(false);
@@ -1251,6 +1271,7 @@ function ClientForm({ modal, close, token, notify }) {
   const x = modal.client || {};
   const [f, setF] = useState({ name: x.name || '', email: x.email || '', phone: x.phone || '', address: x.address || '' });
   const save = async () => {
+    if (!isValidPakistaniPhone(f.phone)) { notify('Enter a valid Pakistani mobile number (03XXXXXXXXX or +923XXXXXXXXX).'); return; }
     try {
       await api(x.id ? `/clients/${x.id}` : '/clients', { method: x.id ? 'PUT' : 'POST', token, body: { ...f, email: f.email.trim() || null } });
       await modal.reload?.();
@@ -1281,6 +1302,7 @@ function ContractorForm({ modal, close, token, notify }) {
   const x = modal.contractor || {};
   const [f, setF] = useState({ name: x.name || '', specialization: x.specialization || '', phone: x.phone || '', email: x.email || '', address: x.address || '' });
   const save = async () => {
+    if (!isValidPakistaniPhone(f.phone)) { notify('Enter a valid Pakistani mobile number (03XXXXXXXXX or +923XXXXXXXXX).'); return; }
     try {
       await api(x.id ? `/contractors/${x.id}` : '/contractors', { method: x.id ? 'PUT' : 'POST', token, body: { ...f, email: f.email.trim() || undefined } });
       await modal.reload?.();
@@ -1319,6 +1341,8 @@ function EmployeeForm({ modal, close, token, notify, user }) {
   const roles = [{ id: 2, name: 'Management' }, { id: 3, name: 'Accounts' }, { id: 4, name: 'Project Manager' }, { id: 5, name: 'Supervisor' }, { id: 6, name: 'Store Manager' }];
   const save = async () => {
     if (f.fullName.trim().length < 2 || !f.cnic.trim() || !f.jobTitle.trim()) { notify('Enter a full name, CNIC, and job title.'); return; }
+    if (!isValidPakistaniCnic(f.cnic)) { notify('Enter a valid 13-digit Pakistani CNIC in XXXXX-XXXXXXX-X format.'); return; }
+    if (!isValidPakistaniPhone(f.phone)) { notify('Enter a valid Pakistani mobile number (03XXXXXXXXX or +923XXXXXXXXX).'); return; }
     if (f.paymentType === 'Monthly Salaried' && !(Number(f.monthlyGross) > 0) || f.paymentType === 'Daily Rate' && !(Number(f.dailyRate) > 0)) { notify('Enter a salary or daily rate greater than zero for the selected payment type.'); return; }
     if (createLogin && (!f.email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email) || login.password.length < 8 || !/[A-Z]/.test(login.password) || !login.roleId)) { notify('For the login, enter a valid email, password of at least 8 characters with one uppercase letter, and a system role.'); return; }
     if (f.hireDate < today() && !window.confirm('The hire date is in the past. Are you sure you want to continue?')) return;
@@ -1346,7 +1370,7 @@ function EmployeeForm({ modal, close, token, notify, user }) {
       <input value={f.fullName} onChange={e => setF({ ...f, fullName: e.target.value })} />
     </Field>
     <Field label="CNIC">
-      <input value={f.cnic} onChange={e => setF({ ...f, cnic: e.target.value })} />
+      <input inputMode="numeric" maxLength={15} placeholder="XXXXX-XXXXXXX-X" value={f.cnic} onChange={e => setF({ ...f, cnic: normalizeCnicInput(e.target.value) })} />
     </Field>
     <Field label="Phone">
       <input value={f.phone} onChange={e => setF({ ...f, phone: e.target.value })} />
