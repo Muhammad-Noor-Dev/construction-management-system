@@ -42,27 +42,6 @@ const employeeFields = {
         .min(2, "Job title must be at least 2 characters")
         .max(100, "Job title must not exceed 100 characters"),
 
-    paymentType: z.enum(
-        ["Monthly Salaried", "Daily Rate"],
-        {
-            error: "Payment type must be either Monthly Salaried or Daily Rate"
-        }
-    ),
-
-    monthlyGross: z
-        .coerce
-        .number()
-        .positive("Monthly gross must be greater than 0")
-        .nullable()
-        .optional(),
-
-    dailyRate: z
-        .coerce
-        .number()
-        .positive("Daily rate must be greater than 0")
-        .nullable()
-        .optional(),
-
     hireDate: z
         .string()
         .regex(
