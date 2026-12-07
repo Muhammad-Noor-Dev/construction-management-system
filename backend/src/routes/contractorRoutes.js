@@ -21,7 +21,6 @@ const router = express.Router();
 router.use(authenticate);
 
 
-// CREATE
 router.post(
     "/",
     validate(createContractorSchema),
@@ -29,21 +28,18 @@ router.post(
 );
 
 
-// GET ALL
 router.get(
     "/",
     controller.getAllContractors
 );
 
 
-// GET ONE
 router.get(
     "/:id",
     controller.getContractorById
 );
 
 
-// UPDATE
 router.put(
     "/:id",
     validate(updateContractorSchema),
@@ -51,7 +47,6 @@ router.put(
 );
 
 
-// DELETE
 router.delete(
     "/:id",
     controller.deleteContractor
