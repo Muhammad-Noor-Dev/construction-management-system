@@ -37,8 +37,6 @@ export default function Dashboard({ token, setActive, user }) {
   async function load() {
     setLoading(true); setError(''); setActionError('');
     const jobs = [api('/completion/dashboard', { token }).then(r => ['dashboard', unwrap(r)])];
-    // Load stock alerts from their dedicated endpoint so the dashboard cannot
-    // silently show stale/missing alerts when its summary payload is cached or incomplete.
     if (canSeeStock) jobs.push(api('/completion/inventory/low-stock', { token }).then(r => ['lowStock', toRows(unwrap(r))]));
     if (canReadProjects) jobs.push(api('/projects', { token }).then(r => ['projects', toRows(unwrap(r))]));
     if (canReadRequests) jobs.push(api('/material-issuance-requests', { token }).then(r => ['requests', toRows(unwrap(r))]));
@@ -53,9 +51,6 @@ export default function Dashboard({ token, setActive, user }) {
   useEffect(() => { load(); }, [token, user?.role]);
   const obj = data && typeof data === 'object' ? data : {};
   const projectRows = useMemo(() => projects.filter(isOngoingProject).slice(0,5), [projects]);
-  // Use the projects visible to this user for the count as well as the list.
-  // The dashboard summary endpoint counts every active project globally, while
-  // /projects is scoped to sites assigned to a Supervisor.
   const activeProjects = canReadProjects ? projects.filter(isOngoingProject).length : Number(obj.active_projects ?? 0);
   
   const recent = Array.isArray(obj.recent_activity) ? obj.recent_activity : [];
