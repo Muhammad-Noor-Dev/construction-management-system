@@ -22,10 +22,6 @@ export const modules = [
   { key: 'client-payments', label: 'Client Payments', icon: WalletCards, base: '/client-payments', fields: [['clientId', 'Client ID', 'number'], ['projectId', 'Project ID', 'number'], ['invoiceReference', 'Invoice Reference', 'text'], ['amount', 'Amount', 'number'], ['paymentDate', 'Payment Date', 'date'], ['paymentMethod', 'Payment Method', 'text'], ['notes', 'Notes', 'textarea']] },
   { key: 'contractor-payments', label: 'Contractor Payments', icon: WalletCards, base: '/contractor-payments', fields: [['contractorId', 'Contractor ID', 'number'], ['projectId', 'Project ID', 'number'], ['amount', 'Amount', 'number'], ['paymentDate', 'Payment Date', 'date'], ['paymentMethod', 'Payment Method', 'text'], ['reference', 'Reference', 'text'], ['notes', 'Notes', 'textarea']] },
   { key: 'ratings', label: 'Contractor Ratings', icon: ShieldCheck, base: '/contractor-ratings', fields: [['contractorId', 'Contractor ID', 'number'], ['projectId', 'Project ID', 'number'], ['rating', 'Rating (1–5)', 'number'], ['comment', 'Comment', 'textarea']] },
-  { key: 'payroll-periods', label: 'Payroll Periods', icon: CalendarDays, base: '/payroll-periods', fields: [['year', 'Year', 'number'], ['month', 'Month', 'number'], ['status', 'Status', 'select', ['Draft', 'Prepared', 'Under Review', 'Approved', 'Paid']], ['preparedBy', 'Prepared By', 'number'], ['approvedBy', 'Approved By', 'number'], ['rejectionReason', 'Rejection Reason', 'textarea']] },
-  { key: 'payroll-records', label: 'Payroll Records', icon: WalletCards, base: '/payroll-records', fields: [['payrollPeriodId', 'Payroll Period ID', 'number'], ['employeeId', 'Employee ID', 'number'], ['workingDays', 'Working Days', 'number'], ['presentDays', 'Present Days', 'number'], ['absentDays', 'Absent Days', 'number'], ['grossSalary', 'Gross Salary', 'number'], ['totalDeductions', 'Total Deductions', 'number'], ['netPay', 'Net Pay', 'number']] },
-  { key: 'payroll-deductions', label: 'Payroll Deductions', icon: CircleDollarSign, base: '/payroll-deductions', fields: [['payrollRecordId', 'Payroll Record ID', 'number'], ['description', 'Description', 'text'], ['amount', 'Amount', 'number']] },
-  { key: 'payslips', label: 'Payslips', icon: FileText, base: '/payslips', noEdit: true, fields: [['payrollRecordId', 'Payroll Record ID', 'number']] },
   { key: 'users', label: 'Users', icon: ShieldCheck, base: '/users', fields: [['fullName', 'Full Name', 'text'], ['email', 'Email', 'email'], ['password', 'Password', 'password'], ['roleId', 'Role ID', 'number'], ['isActive', 'Active', 'checkbox']] },
   { key: 'settings', label: 'System Settings', icon: Settings, base: '/system-settings', fields: [['setting_key', 'Setting Key', 'text'], ['setting_value', 'Value', 'textarea'], ['description', 'Description', 'textarea']] },
   { key: 'audit', label: 'Audit Logs', icon: FileText, base: '/audit-logs', readOnly: true, fields: [] }
@@ -35,8 +31,8 @@ export const modules = [
 // security boundary; these rules keep the UI from advertising forbidden actions.
 export const ROLE_PERMISSIONS = {
   Admin: { read: '*', write: '*' },
-  Management: { read: ['projects','clients','contractors','project-contractors','ratings','client-payments','contractor-payments','employees','assignments','attendance','payroll-periods','payroll-records','payroll-deductions','payslips','warehouses','categories','items','stock','transactions','issuances','issuance-items','site-materials','sites','project-costs'], write: [] },
-  Accounts: { read: ['clients','projects','contractors','client-payments','contractor-payments','employees','assignments','attendance','payroll-periods','payroll-records','payroll-deductions','payslips','categories','items','sites','project-costs'], write: ['clients','client-payments','contractor-payments','payroll-periods','payroll-records','payroll-deductions','payslips'] },
+  Management: { read: ['projects','clients','contractors','project-contractors','ratings','client-payments','contractor-payments','employees','assignments','attendance','warehouses','categories','items','stock','transactions','issuances','issuance-items','site-materials','sites','project-costs'], write: [] },
+  Accounts: { read: ['clients','projects','contractors','client-payments','contractor-payments','employees','assignments','attendance','categories','items','sites','project-costs'], write: ['clients','client-payments','contractor-payments','payslips'] },
   'Project Manager': { read: ['projects','clients','contractors','project-contractors','ratings','employees','assignments','attendance','warehouses','categories','items','stock','transactions','issuances','issuance-items','site-materials','sites','project-costs'], write: ['projects','clients','contractors','project-contractors','ratings','assignments','sites','project-costs','site-materials'] },
   Supervisor: { read: ['projects','sites','attendance','assignments','issuances','issuance-items','warehouses','items','categories','stock','site-materials'], write: ['attendance','issuances','issuance-items'] },
   'Store Manager': { read: ['warehouses','categories','items','stock','transactions','issuances','issuance-items','site-materials'], write: ['warehouses','categories','items','stock','transactions','issuances','site-materials'] }
@@ -75,13 +71,10 @@ export const RELATION_FIELDS = {
   category_id: { endpoint: '/inventory-categories', label: r => r.name || `Category #${r.id}` },
   request_id: { endpoint: '/material-issuance-requests', label: r => `Request #${r.id}${r.status ? ` — ${r.status}` : ''}` },
   material_issuance_request_id: { endpoint: '/material-issuance-requests', label: r => `Request #${r.id}${r.status ? ` — ${r.status}` : ''}` },
-  payrollPeriodId: { endpoint: '/payroll-periods', label: r => `${r.year || ''}-${String(r.month || '').padStart(2,'0')} (#${r.id})` },
-  payrollRecordId: { endpoint: '/payroll-records', label: r => `Payroll record #${r.id}` },
-  payroll_record_id: { endpoint: '/payroll-records', label: r => `Payroll record #${r.id}` }
 };
 
 export const ROLE_DESCRIPTIONS = {
-  Admin: 'Full system administration', Management: 'Business and operational oversight', Accounts: 'Finance and payroll', 'Project Manager': 'Projects and site delivery', Supervisor: 'Site supervision and workforce', 'Store Manager': 'Inventory and warehouse control'
+  Admin: 'Full system administration', Management: 'Business and operational oversight', Accounts: 'Finance and payments', 'Project Manager': 'Projects and site delivery', Supervisor: 'Site supervision and workforce', 'Store Manager': 'Inventory and warehouse control'
 };
 
 export function hasPermission(user, key, action = 'read') {
