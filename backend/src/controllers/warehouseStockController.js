@@ -2,7 +2,6 @@ const service =
     require("../services/warehouseStockService");
 
 
-// CREATE
 const createStock = async (
     req,
     res
@@ -44,7 +43,6 @@ const createStock = async (
 };
 
 
-// GET ALL
 const getAllStock = async (
     req,
     res
@@ -84,7 +82,6 @@ const getAllStock = async (
 };
 
 
-// GET ONE
 const getStockById = async (
     req,
     res
@@ -149,7 +146,6 @@ const getStockById = async (
 };
 
 
-// UPDATE
 const updateStock = async (
     req,
     res
@@ -219,7 +215,6 @@ const updateStock = async (
 };
 
 
-// DELETE
 const deleteStock = async (
     req,
     res
