@@ -2,7 +2,6 @@ const repository =
     require("../repositories/inventoryItemRepository");
 
 
-// CREATE
 const createItem = async (data) => {
 
     const nameExists =
@@ -35,14 +34,12 @@ const createItem = async (data) => {
 };
 
 
-// GET ALL
 const getAllItems = async () => {
 
     return repository.findAllItems();
 };
 
 
-// GET ONE
 const getItemById = async (id) => {
 
     const item =
@@ -59,7 +56,6 @@ const getItemById = async (id) => {
 };
 
 
-// UPDATE
 const updateItem = async (
     id,
     data
@@ -110,7 +106,6 @@ const updateItem = async (
 };
 
 
-// DELETE
 const deleteItem = async (id) => {
 
     const existing =
