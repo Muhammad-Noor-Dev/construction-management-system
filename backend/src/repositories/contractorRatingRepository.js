@@ -1,7 +1,6 @@
 const pool = require("../config/database");
 
 
-// Create rating
 const createContractorRating = async ({
     contractorId,
     projectId,
@@ -42,7 +41,6 @@ const createContractorRating = async ({
 };
 
 
-// Get all ratings
 const findAllContractorRatings = async () => {
 
     const result = await pool.query(
@@ -84,7 +82,6 @@ const findAllContractorRatings = async () => {
 };
 
 
-// Get rating by ID
 const findContractorRatingById = async (id) => {
 
     const result = await pool.query(
@@ -129,7 +126,6 @@ const findContractorRatingById = async (id) => {
 };
 
 
-// Check contractor exists
 const contractorExists = async (contractorId) => {
 
     const result = await pool.query(
@@ -146,7 +142,6 @@ const contractorExists = async (contractorId) => {
 };
 
 
-// Check project exists
 const projectExists = async (projectId) => {
 
     const result = await pool.query(
@@ -163,7 +158,6 @@ const projectExists = async (projectId) => {
 };
 
 
-// Check contractor is assigned to project
 const contractorAssignedToProject = async (
     contractorId,
     projectId
@@ -187,7 +181,6 @@ const contractorAssignedToProject = async (
 };
 
 
-// Check duplicate rating
 const findExistingRating = async (
     contractorId,
     projectId,
@@ -231,7 +224,6 @@ const findExistingRating = async (
 };
 
 
-// Update rating
 const updateContractorRating = async (
     id,
     {
@@ -276,7 +268,6 @@ const updateContractorRating = async (
 };
 
 
-// Delete rating
 const deleteContractorRating = async (id) => {
 
     const result = await pool.query(
