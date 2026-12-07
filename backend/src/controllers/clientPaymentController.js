@@ -2,7 +2,6 @@ const service =
     require("../services/clientPaymentService");
 
 
-// CREATE
 const createClientPayment = async (
     req,
     res
@@ -43,7 +42,6 @@ const createClientPayment = async (
 };
 
 
-// GET ALL
 const getAllClientPayments = async (
     req,
     res
@@ -78,7 +76,6 @@ const getAllClientPayments = async (
 };
 
 
-// GET ONE
 const getClientPaymentById = async (
     req,
     res
