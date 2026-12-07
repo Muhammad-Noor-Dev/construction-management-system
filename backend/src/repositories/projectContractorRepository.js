@@ -1,7 +1,6 @@
 const pool = require("../config/database");
 
 
-// Create project-contractor assignment
 const createProjectContractor = async ({
     projectId,
     siteId,
@@ -50,7 +49,6 @@ const createProjectContractor = async ({
 };
 
 
-// Get all assignments
 const findAllProjectContractors = async () => {
 
     const result = await pool.query(
@@ -94,7 +92,6 @@ const findAllProjectContractors = async () => {
 };
 
 
-// Get assignment by ID
 const findProjectContractorById = async (id) => {
 
     const result = await pool.query(
@@ -141,7 +138,6 @@ const findProjectContractorById = async (id) => {
 };
 
 
-// Check project exists
 const projectExists = async (projectId) => {
 
     const result = await pool.query(
@@ -158,7 +154,6 @@ const projectExists = async (projectId) => {
 };
 
 
-// Check site exists
 const siteExists = async (siteId) => {
 
     const result = await pool.query(
@@ -175,7 +170,6 @@ const siteExists = async (siteId) => {
 };
 
 
-// Check contractor exists
 const contractorExists = async (contractorId) => {
 
     const result = await pool.query(
@@ -192,7 +186,6 @@ const contractorExists = async (contractorId) => {
 };
 
 
-// Check site belongs to project
 const siteBelongsToProject = async (
     siteId,
     projectId
@@ -216,7 +209,6 @@ const siteBelongsToProject = async (
 };
 
 
-// Check duplicate assignment
 const findDuplicateAssignment = async ({
     siteId,
     contractorId,
@@ -263,7 +255,6 @@ const findDuplicateAssignment = async ({
 };
 
 
-// Update assignment
 const updateProjectContractor = async (
     id,
     {
@@ -319,7 +310,6 @@ const updateProjectContractor = async (
 };
 
 
-// Delete assignment
 const deleteProjectContractor = async (id) => {
 
     const result = await pool.query(
@@ -345,7 +335,6 @@ const deleteProjectContractor = async (id) => {
 };
 
 
-// Get all contractor assignments for a specific project
 const findProjectContractorsByProjectId = async (projectId) => {
     const result = await pool.query(
         `
@@ -378,7 +367,6 @@ const findProjectContractorsByProjectId = async (projectId) => {
 };
 
 
-// Get the contractor team assigned to a specific site
 const findProjectContractorsBySiteId = async (siteId) => {
     const result = await pool.query(
         `
@@ -413,7 +401,6 @@ const findProjectContractorsBySiteId = async (siteId) => {
 };
 
 
-// Get all assignments for a specific contractor
 const findProjectContractorsByContractorId = async (contractorId) => {
     const result = await pool.query(
         `
