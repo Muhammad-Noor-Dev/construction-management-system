@@ -2,7 +2,6 @@ const repository =
     require("../repositories/warehouseRepository");
 
 
-// CREATE
 const createWarehouse = async (data) => {
 
     const {
@@ -26,14 +25,12 @@ const createWarehouse = async (data) => {
 };
 
 
-// GET ALL
 const getAllWarehouses = async () => {
 
     return repository.findAllWarehouses();
 };
 
 
-// GET ONE
 const getWarehouseById = async (id) => {
 
     const warehouse =
@@ -50,7 +47,6 @@ const getWarehouseById = async (id) => {
 };
 
 
-// UPDATE
 const updateWarehouse = async (
     id,
     data
@@ -88,7 +84,6 @@ const updateWarehouse = async (
 };
 
 
-// DELETE
 const deleteWarehouse = async (id) => {
 
     const existing =
