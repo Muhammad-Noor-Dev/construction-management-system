@@ -24,7 +24,6 @@ const router = express.Router();
 router.use(authenticate);
 
 
-// CREATE
 router.post(
     "/",
     authorizeRoles("Supervisor"),
@@ -35,28 +34,24 @@ router.post(
 );
 
 
-// GET ALL
 router.get(
     "/",
     controller.getAllItems
 );
 
 
-// GET ITEMS FOR REQUEST
 router.get(
     "/request/:requestId",
     controller.getItemsByRequest
 );
 
 
-// GET ONE
 router.get(
     "/:id",
     controller.getItemById
 );
 
 
-// DELETE
 router.delete(
     "/:id",
     authorizeRoles("Supervisor"),
