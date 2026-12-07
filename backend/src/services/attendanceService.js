@@ -2,9 +2,7 @@ const attendanceRepository =
     require("../repositories/attendanceRepository");
 
 
-// Attendance must not be recorded for a future date.
 const validateAttendanceDate = (attendanceDate) => {
-    // HR Builders operates in Pakistan; use the company's local calendar date.
     const dateParts = new Intl.DateTimeFormat("en-CA", {
         timeZone: "Asia/Karachi",
         year: "numeric",
@@ -24,7 +22,6 @@ const validateAttendanceDate = (attendanceDate) => {
 };
 
 
-// Create attendance
 const createAttendance = async (data) => {
 
     const {
@@ -39,7 +36,6 @@ const createAttendance = async (data) => {
     validateAttendanceDate(attendanceDate);
 
 
-    // Check employee
     const employeeExists =
         await attendanceRepository.employeeExists(
             employeeId
@@ -54,7 +50,6 @@ const createAttendance = async (data) => {
     }
 
 
-    // Check site
     const siteExists =
         await attendanceRepository.siteExists(
             siteId
@@ -69,7 +64,6 @@ const createAttendance = async (data) => {
     }
 
 
-    // Check recorded-by user
     if (recordedBy !== null && recordedBy !== undefined) {
 
         const userExists =
@@ -87,7 +81,6 @@ const createAttendance = async (data) => {
     }
 
 
-    // Check duplicate
     const duplicate =
         await attendanceRepository.findDuplicateAttendance({
             employeeId,
@@ -113,14 +106,12 @@ const createAttendance = async (data) => {
 };
 
 
-// Get all
 const getAllAttendance = async () => {
 
     return await attendanceRepository.findAllAttendance();
 };
 
 
-// Get one
 const getAttendanceById = async (id) => {
 
     const attendance =
@@ -139,7 +130,6 @@ const getAttendanceById = async (id) => {
 };
 
 
-// Update
 const updateAttendance = async (id, data) => {
 
     const existingAttendance =
@@ -166,7 +156,6 @@ const updateAttendance = async (id, data) => {
     validateAttendanceDate(attendanceDate);
 
 
-    // Check employee
     const employeeExists =
         await attendanceRepository.employeeExists(
             employeeId
@@ -181,7 +170,6 @@ const updateAttendance = async (id, data) => {
     }
 
 
-    // Check site
     const siteExists =
         await attendanceRepository.siteExists(
             siteId
@@ -196,7 +184,6 @@ const updateAttendance = async (id, data) => {
     }
 
 
-    // Check recorded-by user
     if (recordedBy !== null && recordedBy !== undefined) {
 
         const userExists =
@@ -214,7 +201,6 @@ const updateAttendance = async (id, data) => {
     }
 
 
-    // Check duplicate
     const duplicate =
         await attendanceRepository.findDuplicateAttendance({
             employeeId,
@@ -244,7 +230,6 @@ const updateAttendance = async (id, data) => {
 };
 
 
-// Delete
 const deleteAttendance = async (id) => {
 
     const existingAttendance =
