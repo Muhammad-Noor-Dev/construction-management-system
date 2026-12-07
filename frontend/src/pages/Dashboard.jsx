@@ -21,7 +21,7 @@ const projectStatus = p => String(p.status ?? p.project_status ?? p.projectStatu
 const isOngoingProject = p => ['active', 'delayed'].includes(projectStatus(p));
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
 const roles = {
-  Admin: { heading: 'Your control center', intro: 'Review approvals, system activity and business health.', actions: [['issuances','Review material requests',ClipboardCheck],['audit','Open audit logs',CheckCircle2],['reports','View reports',CircleDollarSign]] },
+  Admin: { heading: 'Your control center', intro: 'Review approvals, system activity and business health.', actions: [['issuances','Review material requests',ClipboardCheck],['audit','Open audit logs',CheckCircle2],] },
   Management: { heading: 'Business overview', intro: 'Monitor project delivery, approvals and financial performance.', actions: [['projects','Review projects',Building2],['issuances','Track material requests',ClipboardCheck]] },
   Accounts: { heading: 'Finance workspace', intro: 'Focus on receipts and contractor payments.', actions: [['finance','Record / review payments',CircleDollarSign]] },
   'Project Manager': { heading: 'Project delivery', intro: 'Keep project progress, site activity and material requests moving.', actions: [['projects','Open projects',Building2],['attendance','Review attendance',CalendarDays],['issuances','Track material requests',ClipboardCheck]] },
