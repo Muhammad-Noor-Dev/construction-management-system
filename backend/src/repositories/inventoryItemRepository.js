@@ -1,7 +1,6 @@
 const pool = require("../config/database");
 
 
-// CREATE
 const createItem = async ({
     name,
     unit,
@@ -44,7 +43,6 @@ const createItem = async ({
 };
 
 
-// GET ALL
 const findAllItems = async () => {
 
     const result = await pool.query(
@@ -73,7 +71,6 @@ const findAllItems = async () => {
 };
 
 
-// GET ONE
 const findItemById = async (id) => {
 
     const result = await pool.query(
@@ -105,7 +102,6 @@ const findItemById = async (id) => {
 };
 
 
-// CHECK ITEM NAME
 const itemNameExists = async (
     name,
     excludeId = null
@@ -135,7 +131,6 @@ const itemNameExists = async (
 };
 
 
-// CHECK CATEGORY
 const categoryExists = async (categoryId) => {
 
     const result = await pool.query(
@@ -154,7 +149,6 @@ const categoryExists = async (categoryId) => {
 };
 
 
-// UPDATE
 const updateItem = async (
     id,
     {
@@ -204,7 +198,6 @@ const updateItem = async (
 };
 
 
-// DELETE
 const deleteItem = async (id) => {
 
     const result = await pool.query(
