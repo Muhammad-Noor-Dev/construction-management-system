@@ -247,11 +247,29 @@ const deactivateEmployee = async (id) => {
 };
 
 
+const activateEmployee = async (id) => {
+    const result = await pool.query(
+        `
+        UPDATE employees
+        SET is_active = true, updated_at = CURRENT_TIMESTAMP
+        WHERE id = $1
+        RETURNING
+            id, full_name, cnic, phone, email, address, job_title,
+            payment_type, monthly_gross, daily_rate, hire_date,
+            is_active, created_at, updated_at
+        `,
+        [id]
+    );
+    return result.rows[0] || null;
+};
+
+
 module.exports = {
     createEmployee,
     findAllEmployees,
     findEmployeeById,
     findEmployeeByCnic,
     updateEmployee,
-    deactivateEmployee
+    deactivateEmployee,
+    activateEmployee
 };
