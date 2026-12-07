@@ -2,7 +2,6 @@ const service =
     require("../services/materialIssuanceItemService");
 
 
-// CREATE
 const createItem = async (
     req,
     res
@@ -35,7 +34,6 @@ const createItem = async (
         );
 
 
-        // PostgreSQL UNIQUE violation
         if (error.code === "23505") {
 
             return res.status(409).json({
@@ -58,7 +56,6 @@ const createItem = async (
 };
 
 
-// GET ALL
 const getAllItems = async (
     req,
     res
@@ -98,7 +95,6 @@ const getAllItems = async (
 };
 
 
-// GET BY REQUEST
 const getItemsByRequest = async (
     req,
     res
@@ -167,7 +163,6 @@ const getItemsByRequest = async (
 };
 
 
-// GET ONE
 const getItemById = async (
     req,
     res
@@ -217,7 +212,6 @@ const getItemById = async (
 };
 
 
-// DELETE
 const deleteItem = async (
     req,
     res
