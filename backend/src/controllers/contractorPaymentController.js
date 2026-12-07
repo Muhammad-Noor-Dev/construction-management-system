@@ -2,7 +2,6 @@ const service =
     require("../services/contractorPaymentService");
 
 
-// CREATE
 const createContractorPayment = async (
     req,
     res
@@ -43,7 +42,6 @@ const createContractorPayment = async (
 };
 
 
-// GET ALL
 const getAllContractorPayments = async (
     req,
     res
@@ -78,7 +76,6 @@ const getAllContractorPayments = async (
 };
 
 
-// GET ONE
 const getContractorPaymentById = async (
     req,
     res
@@ -135,7 +132,6 @@ const getContractorPaymentById = async (
 };
 
 
-// UPDATE
 const updateContractorPayment = async (
     req,
     res
@@ -196,7 +192,6 @@ const updateContractorPayment = async (
 };
 
 
-// DELETE
 const deleteContractorPayment = async (
     req,
     res
