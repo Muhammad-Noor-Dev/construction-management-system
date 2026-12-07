@@ -1,6 +1,74 @@
 const employeeRepository = require("../repositories/employeeRepository");
 
 
+const validatePaymentDetails = ({
+    paymentType,
+    monthlyGross,
+    dailyRate
+}) => {
+    if (
+        paymentType !== "Monthly Salaried" &&
+        paymentType !== "Daily Rate"
+    ) {
+        throw new Error(
+            'Payment type must be either "Monthly Salaried" or "Daily Rate"'
+        );
+    }
+
+    if (paymentType === "Monthly Salaried") {
+        if (
+            monthlyGross === null ||
+            monthlyGross === undefined
+        ) {
+            throw new Error(
+                "Monthly gross is required for Monthly Salaried employees"
+            );
+        }
+
+        if (Number(monthlyGross) <= 0) {
+            throw new Error(
+                "Monthly gross must be greater than 0"
+            );
+        }
+
+        if (
+            dailyRate !== null &&
+            dailyRate !== undefined
+        ) {
+            throw new Error(
+                "Daily rate must not be provided for Monthly Salaried employees"
+            );
+        }
+    }
+
+    if (paymentType === "Daily Rate") {
+        if (
+            dailyRate === null ||
+            dailyRate === undefined
+        ) {
+            throw new Error(
+                "Daily rate is required for Daily Rate employees"
+            );
+        }
+
+        if (Number(dailyRate) <= 0) {
+            throw new Error(
+                "Daily rate must be greater than 0"
+            );
+        }
+
+        if (
+            monthlyGross !== null &&
+            monthlyGross !== undefined
+        ) {
+            throw new Error(
+                "Monthly gross must not be provided for Daily Rate employees"
+            );
+        }
+    }
+};
+
+
 const createEmployee = async (data) => {
     const {
         fullName,
@@ -9,6 +77,9 @@ const createEmployee = async (data) => {
         email,
         address,
         jobTitle,
+        paymentType,
+        monthlyGross,
+        dailyRate,
         hireDate
     } = data;
 
@@ -21,6 +92,12 @@ const createEmployee = async (data) => {
         );
     }
 
+    validatePaymentDetails({
+        paymentType,
+        monthlyGross,
+        dailyRate
+    });
+
     const employee =
         await employeeRepository.createEmployee({
             fullName,
@@ -29,6 +106,9 @@ const createEmployee = async (data) => {
             email,
             address,
             jobTitle,
+            paymentType,
+            monthlyGross,
+            dailyRate,
             hireDate
         });
 
@@ -72,6 +152,12 @@ const updateEmployee = async (id, data) => {
             "Another employee with this CNIC already exists"
         );
     }
+
+    validatePaymentDetails({
+        paymentType: data.paymentType,
+        monthlyGross: data.monthlyGross,
+        dailyRate: data.dailyRate
+    });
 
     return await employeeRepository.updateEmployee(
         id,
