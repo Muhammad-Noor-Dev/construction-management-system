@@ -389,18 +389,6 @@ function SiteDetail({ token, user, id, back, open, setModal, notify }) {
   const employees = useRows('/employees', token).rows;
   const employeeAssignmentsState = useRows('/employee-site-assignments', token);
   const employeeAssignments = employeeAssignmentsState.rows.filter(a => Number(a.site_id) === Number(id));
-  async function editSupervisorDailyRate(assignment) {
-    const current = assignment.daily_rate_override ?? '';
-    const answer = window.prompt(`Daily rate override for ${assignment.employee_name}. Leave blank to use the employee's standard daily rate.`, String(current));
-    if (answer === null) return;
-    const value = answer.trim() === '' ? null : Number(answer);
-    if (value !== null && (!Number.isFinite(value) || value <= 0)) { notify('Enter a daily rate greater than zero, or leave it blank.'); return; }
-    try {
-      await api(`/employee-site-assignments/${assignment.id}/daily-rate`, { method: 'PATCH', token, body: { dailyRateOverride: value } });
-      await employeeAssignmentsState.reload();
-      notify('Daily rate override saved.');
-    } catch (e) { notify(`Daily rate was not updated: ${e.message}`); }
-  }
   const contractors = useRows('/contractors', token).rows;
   const materialsState = useRows(`/completion/sites/${id}/material-consumption`, token);
   const materials = materialsState.rows;
@@ -453,14 +441,7 @@ function SiteDetail({ token, user, id, back, open, setModal, notify }) {
         <Plus size={14} /> Assign employee</button>}</div>}>{employeeAssignments.length ? <div className={employeeViewMode === 'grid' ? 'biz-grid compact-grid' : 'stack-list'}>{employeeAssignments.map(a => {
           const e = employees.find(x => Number(x.id) === Number(a.employee_id));
           const employeeName = a.employee_name || e?.full_name || e?.fullName || 'Employee';
-          const paymentType = a.payment_type || e?.payment_type || e?.paymentType || '';
-          const effectiveRate = a.daily_rate_override ?? a.daily_rate;
-          const canSetRate = user?.role === 'Supervisor' && paymentType === 'Daily Rate';
-          const rateMeta = paymentType === 'Daily Rate' ? `Daily rate: Rs. ${Number(effectiveRate || 0).toLocaleString('en-PK')}${a.daily_rate_override != null ? ' (site override)' : ' (standard)'}` : paymentType;
-          return employeeViewMode === 'grid' ? <Card key={a.id} icon={Users} title={employeeName} subtitle={paymentType || e?.job_title || e?.jobTitle || 'Worker'} meta={[`From ${String(a.start_date || '—').slice(0,10)}`, rateMeta].filter(Boolean)} onClick={user?.role === 'Supervisor' ? undefined : () => open('employee', a.employee_id)} actions={canSetRate ? <button className="secondary small-btn" onClick={() => editSupervisorDailyRate(a)}>Set daily rate</button> : null} /> : <div className="list-row" key={a.id}>
-            <div><b>{employeeName}</b><span>{paymentType || e?.job_title || e?.jobTitle || 'Worker'} • from {String(a.start_date || '—').slice(0,10)}{rateMeta ? ` • ${rateMeta}` : ''}</span></div>
-            {canSetRate ? <button className="secondary small-btn" onClick={() => editSupervisorDailyRate(a)}>Set daily rate</button> : user?.role !== 'Supervisor' ? <button className="icon-btn small" onClick={() => open('employee', a.employee_id)}><ChevronRight size={17} /></button> : null}
-          </div>;
+          return employeeViewMode === 'grid' ? <Card key={a.id} icon={Users} title={employeeName} subtitle={e?.job_title || e?.jobTitle || 'Worker'} meta={[`From ${String(a.start_date || '—').slice(0,10)}`]} onClick={user?.role === 'Supervisor' ? undefined : () => open('employee', a.employee_id)} /> : <div className="list-row" key={a.id}><div><b>{employeeName}</b><span>{e?.job_title || e?.jobTitle || 'Worker'} • from {String(a.start_date || '—').slice(0,10)}</span></div>{user?.role !== 'Supervisor' ? <button className="icon-btn small" onClick={() => open('employee', a.employee_id)}><ChevronRight size={17} /></button> : null}</div>;
         })}</div> : <div className="inline-empty">No employees assigned yet.</div>}</Section>
     </div>
     <Section title="Material consumption" eyebrow="SITE MATERIALS" action={<div className="action-row">{hasPermission(user, 'issuances', 'write') && <button className="primary small-btn" onClick={() => setModal({ type: 'materialRequest', siteId: id, sites: [s].filter(Boolean), items: inventoryItems, warehouses, token, notify, onSaved: async () => { await Promise.all([materialsState.reload(), issuanceRequestsState.reload(), issuanceItemsState.reload()]); } })}><Plus size={14}/> Request material</button>}{hasPermission(user, 'site-materials', 'write') && <button className="secondary small-btn" onClick={() => setModal({ type: 'siteMaterial', siteId: id, siteName: s?.name, items: inventoryItems.filter(i => !materials.some(m => Number(m.item_id) === Number(i.id))), reload: materialsState.reload })}><Plus size={14}/> Record material</button>}</div>}>
@@ -620,7 +601,7 @@ function EmployeesHome({ token, user, search, open, setModal, notify }) {
     <WorkspaceHeader eyebrow="WORKFORCE" title="Employees" action={<div className="head-actions"><ViewToggle value={viewMode} onChange={setViewMode} />{hasPermission(user, 'employees', 'write') && <button className="primary" onClick={() => setModal({ type: 'employee', reload, token, notify, user })}>
       <Plus size={16} /> New employee</button>}</div>}>
       <p className="muted">Open an employee to see site assignment and employment information without entering IDs.</p>
-    </WorkspaceHeader>{error && <div className="error">{error}</div>}{loading ? <div className="loading">Loading employees…</div> : <div className={viewMode === 'grid' ? 'biz-grid' : 'biz-list'}>{list.map(e => <Card key={e.id} icon={Users} title={e.full_name || e.fullName} subtitle={e.job_title || e.jobTitle || 'Employee'} meta={[e.payment_type || e.paymentType || 'Payment type not set', e.phone || 'No phone', (e.is_active ?? e.isActive) === false ? 'Inactive' : 'Active']} onClick={() => open('employee', e.id)} actions={hasPermission(user, 'employees', 'write') && (e.is_active ?? e.isActive) !== false ? <button className="secondary small-btn" onClick={async () => { if (!window.confirm(`Deactivate ${e.full_name || e.fullName}? They will remain in HR history but should not be assigned to new work.`)) return; try { await api(`/employees/${e.id}/deactivate`, { method: 'PATCH', token, body: {} }); await reload(); } catch (err) { setModal({ type: 'notice', message: `Employee could not be deactivated: ${err.message}` }); } }}>Deactivate</button> : null} />)}</div>}</div>
+    </WorkspaceHeader>{error && <div className="error">{error}</div>}{loading ? <div className="loading">Loading employees…</div> : <div className={viewMode === 'grid' ? 'biz-grid' : 'biz-list'}>{list.map(e => <Card key={e.id} icon={Users} title={e.full_name || e.fullName} subtitle={e.job_title || e.jobTitle || 'Employee'} meta={[e.phone || 'No phone', (e.is_active ?? e.isActive) === false ? 'Inactive' : 'Active']} onClick={() => open('employee', e.id)} actions={hasPermission(user, 'employees', 'write') && (e.is_active ?? e.isActive) !== false ? <button className="secondary small-btn" onClick={async () => { if (!window.confirm(`Deactivate ${e.full_name || e.fullName}? They will remain in HR history but should not be assigned to new work.`)) return; try { await api(`/employees/${e.id}/deactivate`, { method: 'PATCH', token, body: {} }); await reload(); } catch (err) { setModal({ type: 'notice', message: `Employee could not be deactivated: ${err.message}` }); } }}>Deactivate</button> : null} />)}</div>}</div>
 }
 function EmployeeDetail({ token, user, id, back, setModal }) {
   const [assignmentViewMode, setAssignmentViewMode] = useState('grid');
@@ -633,10 +614,10 @@ function EmployeeDetail({ token, user, id, back, setModal }) {
       <p className="muted">Assignment and job information stay connected to the employee.</p>
     </WorkspaceHeader>
     <div className="stats-grid biz-stats">
-      <Stat label="Payment type" value={emp?.payment_type || emp?.paymentType || '—'} />
-      <Stat label="Monthly gross" value={money(emp?.monthly_gross || emp?.monthlyGross)} />
-      <Stat label="Daily rate" value={money(emp?.daily_rate || emp?.dailyRate)} />
+      <Stat label="Job title" value={emp?.job_title || emp?.jobTitle || '—'} />
+      <Stat label="Hire date" value={String(emp?.hire_date || emp?.hireDate || '—').slice(0,10)} />
       <Stat label="Phone" value={emp?.phone || '—'} />
+      <Stat label="Status" value={(emp?.is_active ?? emp?.isActive) === false ? 'Inactive' : 'Active'} />
     </div>
     <Section title="Site assignments" eyebrow="WHERE THEY WORK" action={<ViewToggle value={assignmentViewMode} onChange={setAssignmentViewMode} />}>{assigns.length ? <div className={assignmentViewMode === 'grid' ? 'biz-grid compact-grid' : 'biz-list'}>{assigns.map(a => {
       const s = sites.find(x => Number(x.id) === Number(a.site_id));
@@ -1312,14 +1293,13 @@ function ContractorForm({ modal, close, token, notify }) {
 
 function EmployeeForm({ modal, close, token, notify, user }) {
   const x = modal.employee || {};
-  const [f, setF] = useState({ fullName: x.full_name || x.fullName || '', cnic: x.cnic || '', phone: x.phone || '', email: x.email || '', address: x.address || '', jobTitle: x.job_title || x.jobTitle || '', paymentType: x.payment_type || x.paymentType || 'Monthly Salaried', monthlyGross: x.monthly_gross || x.monthlyGross || '', dailyRate: x.daily_rate || x.dailyRate || '', hireDate: String(x.hire_date || x.hireDate || '').slice(0,10) });
+  const [f, setF] = useState({ fullName: x.full_name || x.fullName || '', cnic: x.cnic || '', phone: x.phone || '', email: x.email || '', address: x.address || '', jobTitle: x.job_title || x.jobTitle || '', hireDate: String(x.hire_date || x.hireDate || '').slice(0,10) });
   const [createLogin, setCreateLogin] = useState(false);
   const [login, setLogin] = useState({ password: '', roleId: '' });
   const [saving, setSaving] = useState(false);
   const roles = [{ id: 2, name: 'Management' }, { id: 3, name: 'Accounts' }, { id: 4, name: 'Project Manager' }, { id: 5, name: 'Supervisor' }, { id: 6, name: 'Store Manager' }];
   const save = async () => {
     if (f.fullName.trim().length < 2 || !f.cnic.trim() || !f.jobTitle.trim()) { notify('Enter a full name, CNIC, and job title.'); return; }
-    if (f.paymentType === 'Monthly Salaried' && !(Number(f.monthlyGross) > 0) || f.paymentType === 'Daily Rate' && !(Number(f.dailyRate) > 0)) { notify('Enter a salary or daily rate greater than zero for the selected payment type.'); return; }
     if (createLogin && (!f.email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email) || login.password.length < 8 || !/[A-Z]/.test(login.password) || !login.roleId)) { notify('For the login, enter a valid email, password of at least 8 characters with one uppercase letter, and a system role.'); return; }
     if (f.hireDate < today() && !window.confirm('The hire date is in the past. Are you sure you want to continue?')) return;
     setSaving(true);
@@ -1328,7 +1308,7 @@ function EmployeeForm({ modal, close, token, notify, user }) {
         const existingUsers = unwrap(await api('/users', { token }));
         if (existingUsers.some(account => String(account.email || '').toLowerCase() === f.email.trim().toLowerCase())) { notify('A login already exists for this email. The employee record was not changed; edit the existing login in Administration.'); return; }
       }
-      await api(x.id ? `/employees/${x.id}` : '/employees', { method: x.id ? 'PUT' : 'POST', token, body: { ...f, email: f.email.trim() || null, phone: f.phone.trim() || null, address: f.address.trim() || null, hireDate: f.hireDate || null, monthlyGross: f.paymentType === 'Monthly Salaried' ? Number(f.monthlyGross || 0) : null, dailyRate: f.paymentType === 'Daily Rate' ? Number(f.dailyRate || 0) : null } });
+      await api(x.id ? `/employees/${x.id}` : '/employees', { method: x.id ? 'PUT' : 'POST', token, body: { ...f, email: f.email.trim() || null, phone: f.phone.trim() || null, address: f.address.trim() || null, hireDate: f.hireDate || null } });
       if (createLogin) {
         try { await api('/users', { method: 'POST', token, body: { fullName: f.fullName.trim(), email: f.email.trim(), password: login.password, roleId: Number(login.roleId), isActive: true } }); }
         catch (accountError) { await modal.reload?.(); close(); notify(`Employee was saved, but the login was not created: ${accountError.message}. The employee record is saved; edit the employee again and retry after resolving the account error.`); return; }
@@ -1356,15 +1336,6 @@ function EmployeeForm({ modal, close, token, notify, user }) {
     </Field>
     <Field label="Job title">
       <input value={f.jobTitle} onChange={e => setF({ ...f, jobTitle: e.target.value })} />
-    </Field>
-    <Field label="Payment type">
-      <select value={f.paymentType} onChange={e => setF({ ...f, paymentType: e.target.value })}>
-        <option>Monthly Salaried</option>
-        <option>Daily Rate</option>
-      </select>
-    </Field>
-    <Field label={f.paymentType === 'Monthly Salaried' ? 'Monthly gross (PKR)' : 'Daily rate (PKR)'}>
-      <input type="number" value={f.paymentType === 'Monthly Salaried' ? f.monthlyGross : f.dailyRate} onChange={e => setF({ ...f, [f.paymentType === 'Monthly Salaried' ? 'monthlyGross' : 'dailyRate']: e.target.value })} />
     </Field>
     <Field label="Hire date (optional)">
       <input type="date" value={f.hireDate} onChange={e => { const v=e.target.value; if (v && v < today() && !window.confirm('This date is in the past. Are you sure you want to continue?')) return; setF({ ...f, hireDate: v }); }} />
@@ -1578,13 +1549,13 @@ function ContractorAssignmentForm({ modal, close, token, notify }) {
 
 function EmployeeAssignmentForm({ modal, close, token, notify }) {
   const employees = modal.employees || [];
-  const [f, setF] = useState({ employeeId: '', siteId: modal.siteId || '', startDate: today(), endDate: '', dailyRateOverride: '' });
+  const [f, setF] = useState({ employeeId: '', siteId: modal.siteId || '', startDate: today(), endDate: '' });
   const save = async () => {
     if (!f.employeeId || !f.siteId || !f.startDate) { notify('Select an employee, site, and start date.'); return; }
     if (f.endDate && f.endDate < f.startDate) { notify('End date cannot be before the start date.'); return; }
     if (f.startDate < today() && !window.confirm('The assignment start date is in the past. Are you sure you want to continue?')) return;
     try {
-      await api('/employee-site-assignments', { method: 'POST', token, body: { ...f, employeeId: Number(f.employeeId), siteId: Number(f.siteId), endDate: f.endDate || null, dailyRateOverride: f.dailyRateOverride ? Number(f.dailyRateOverride) : null } });
+      await api('/employee-site-assignments', { method: 'POST', token, body: { ...f, employeeId: Number(f.employeeId), siteId: Number(f.siteId), endDate: f.endDate || null } });
       await modal.reload?.();
       close();
       notify('Employee assigned to site.')
@@ -1603,9 +1574,6 @@ function EmployeeAssignmentForm({ modal, close, token, notify }) {
     </Field>
     <Field label="End date">
       <input type="date" min={f.startDate || undefined} value={f.endDate} onChange={e => { const v=e.target.value; if (v && v < f.startDate) { notify('End date cannot be before the start date.'); return; } if (v && v < today() && !window.confirm('This date is in the past. Are you sure you want to continue?')) return; setF({ ...f, endDate: v }); }} />
-    </Field>
-    <Field label="Daily rate override (optional)">
-      <input type="number" value={f.dailyRateOverride} onChange={e => setF({ ...f, dailyRateOverride: e.target.value })} />
     </Field>
   </Modal>
 }
