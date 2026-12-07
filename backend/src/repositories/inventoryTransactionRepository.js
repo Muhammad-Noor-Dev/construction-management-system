@@ -1,7 +1,6 @@
 const pool = require("../config/database");
 
 
-// CREATE TRANSACTION
 const createTransaction = async ({
     warehouse_id,
     item_id,
@@ -66,7 +65,6 @@ const createTransaction = async ({
 };
 
 
-// GET ALL
 const findAllTransactions = async () => {
 
     const result = await pool.query(
@@ -118,7 +116,6 @@ const findAllTransactions = async () => {
 };
 
 
-// GET ONE
 const findTransactionById = async (id) => {
 
     const result = await pool.query(
@@ -173,7 +170,6 @@ const findTransactionById = async (id) => {
 };
 
 
-// CHECK WAREHOUSE
 const warehouseExists = async (
     warehouseId,
     client = pool
@@ -193,7 +189,6 @@ const warehouseExists = async (
 };
 
 
-// CHECK ITEM
 const itemExists = async (
     itemId,
     client = pool
@@ -213,7 +208,6 @@ const itemExists = async (
 };
 
 
-// CHECK SITE
 const siteExists = async (
     siteId,
     client = pool
@@ -237,7 +231,6 @@ const siteExists = async (
 };
 
 
-// GET STOCK WITH LOCK
 const getStockForUpdate = async (
     warehouseId,
     itemId,
@@ -268,7 +261,6 @@ const getStockForUpdate = async (
 };
 
 
-// CREATE STOCK RECORD
 const createStockRecord = async (
     warehouseId,
     itemId,
@@ -303,7 +295,6 @@ const createStockRecord = async (
 };
 
 
-// UPDATE STOCK
 const updateStockQuantity = async (
     stockId,
     quantity,
