@@ -5,7 +5,6 @@ const authRepository =
     require("../repositories/authRepository");
 
 
-// CREATE USER
 const register = async ({
     fullName,
     email,
@@ -41,7 +40,6 @@ const register = async ({
 };
 
 
-// LOGIN
 const login = async ({
     email,
     password
@@ -109,7 +107,6 @@ const login = async ({
 };
 
 
-// CURRENT USER
 const getCurrentUser = async (userId) => {
 
     const user =
