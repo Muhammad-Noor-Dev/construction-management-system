@@ -27,8 +27,6 @@ export const modules = [
   { key: 'audit', label: 'Audit Logs', icon: FileText, base: '/audit-logs', readOnly: true, fields: [] }
 ];
 
-// Mirrors backend/src/middleware/rbacMatrix.js. The backend remains the
-// security boundary; these rules keep the UI from advertising forbidden actions.
 export const ROLE_PERMISSIONS = {
   Admin: { read: '*', write: '*' },
   Management: { read: ['projects','clients','contractors','project-contractors','ratings','client-payments','contractor-payments','employees','assignments','attendance','warehouses','categories','items','stock','transactions','issuances','issuance-items','site-materials','sites','project-costs'], write: [] },
@@ -38,8 +36,6 @@ export const ROLE_PERMISSIONS = {
   'Store Manager': { read: ['warehouses','categories','items','stock','transactions','issuances','issuance-items','site-materials'], write: ['warehouses','categories','items','stock','transactions','issuances','site-materials'] }
 };
 
-// These endpoints are intentionally limited to operations actually registered
-// in the current backend routes. Missing operations are not presented as buttons.
 export const MODULE_ACTIONS = {
   projects: { create: true, edit: true }, clients: { create: true, edit: true, delete: true },
   employees: { create: true, edit: true, deactivate: true }, contractors: { create: true, edit: true, delete: true },
