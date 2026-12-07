@@ -1,7 +1,6 @@
 const pool = require("../config/database");
 
 
-// Create attendance
 const createAttendance = async ({
     employeeId,
     siteId,
@@ -43,7 +42,6 @@ const createAttendance = async ({
 };
 
 
-// Get all attendance records
 const findAllAttendance = async () => {
 
     const result = await pool.query(
@@ -83,7 +81,6 @@ const findAllAttendance = async () => {
 };
 
 
-// Get attendance by ID
 const findAttendanceById = async (id) => {
 
     const result = await pool.query(
@@ -124,7 +121,6 @@ const findAttendanceById = async (id) => {
 };
 
 
-// Check employee exists
 const employeeExists = async (employeeId) => {
 
     const result = await pool.query(
@@ -142,7 +138,6 @@ const employeeExists = async (employeeId) => {
 };
 
 
-// Check site exists
 const siteExists = async (siteId) => {
 
     const result = await pool.query(
@@ -159,7 +154,6 @@ const siteExists = async (siteId) => {
 };
 
 
-// Check user exists
 const userExists = async (userId) => {
 
     const result = await pool.query(
@@ -176,7 +170,6 @@ const userExists = async (userId) => {
 };
 
 
-// Check duplicate attendance
 const findDuplicateAttendance = async ({
     employeeId,
     attendanceDate,
@@ -224,7 +217,6 @@ const findDuplicateAttendance = async ({
 };
 
 
-// Update attendance
 const updateAttendance = async (
     id,
     {
@@ -274,7 +266,6 @@ const updateAttendance = async (
 };
 
 
-// Delete attendance
 const deleteAttendance = async (id) => {
 
     const result = await pool.query(
