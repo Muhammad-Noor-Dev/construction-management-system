@@ -20,7 +20,6 @@ const router = express.Router();
 router.use(authenticate);
 
 
-// CREATE
 router.post(
     "/",
     validate(inventoryCategorySchema),
@@ -28,21 +27,18 @@ router.post(
 );
 
 
-// GET ALL
 router.get(
     "/",
     controller.getAllCategories
 );
 
 
-// GET ONE
 router.get(
     "/:id",
     controller.getCategoryById
 );
 
 
-// UPDATE
 router.put(
     "/:id",
     validate(inventoryCategorySchema),
@@ -50,7 +46,6 @@ router.put(
 );
 
 
-// DELETE
 router.delete(
     "/:id",
     controller.deleteCategory
