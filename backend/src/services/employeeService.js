@@ -12,7 +12,6 @@ const createEmployee = async (data) => {
         hireDate
     } = data;
 
-    // Check whether CNIC already exists
     const existingEmployee =
         await employeeRepository.findEmployeeByCnic(cnic);
 
@@ -62,7 +61,6 @@ const updateEmployee = async (id, data) => {
         throw new Error("Employee not found");
     }
 
-    // Check whether another employee already uses this CNIC
     const employeeWithCnic =
         await employeeRepository.findEmployeeByCnic(data.cnic);
 
