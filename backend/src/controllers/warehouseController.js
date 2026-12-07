@@ -2,7 +2,6 @@ const service =
     require("../services/warehouseService");
 
 
-// CREATE
 const createWarehouse = async (
     req,
     res
@@ -44,7 +43,6 @@ const createWarehouse = async (
 };
 
 
-// GET ALL
 const getAllWarehouses = async (
     req,
     res
@@ -84,7 +82,6 @@ const getAllWarehouses = async (
 };
 
 
-// GET ONE
 const getWarehouseById = async (
     req,
     res
@@ -149,7 +146,6 @@ const getWarehouseById = async (
 };
 
 
-// UPDATE
 const updateWarehouse = async (
     req,
     res
@@ -219,7 +215,6 @@ const updateWarehouse = async (
 };
 
 
-// DELETE
 const deleteWarehouse = async (
     req,
     res
