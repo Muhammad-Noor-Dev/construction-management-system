@@ -12,6 +12,7 @@ const validate =
 const authenticate =
     require("../middleware/authMiddleware");
 
+const authorizeRoles = require("../middleware/authorizeRole");
 
 
 const {
@@ -24,6 +25,13 @@ const router = express.Router();
 
 
 router.use(authenticate);
+
+
+router.patch(
+    "/:id/daily-rate",
+    authorizeRoles("Supervisor"),
+    assignmentController.updateDailyRateOverride
+);
 
 
 router.post(
