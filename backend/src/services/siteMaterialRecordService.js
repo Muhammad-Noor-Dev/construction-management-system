@@ -1,7 +1,6 @@
 const repository =
     require("../repositories/siteMaterialRecordRepository");
 
-// CREATE
 const createRecord = async (data) => {
 
     const site =
@@ -25,12 +24,10 @@ const createRecord = async (data) => {
     return repository.createRecord(data);
 };
 
-// GET ALL
 const getAllRecords = async () => {
     return repository.findAllRecords();
 };
 
-// GET ONE
 const getRecordById = async (id) => {
 
     const record =
@@ -45,7 +42,6 @@ const getRecordById = async (id) => {
     return record;
 };
 
-// GET BY SITE
 const getRecordsBySite = async (siteId) => {
 
     const site =
@@ -58,7 +54,6 @@ const getRecordsBySite = async (siteId) => {
     return repository.findRecordsBySiteId(siteId);
 };
 
-// UPDATE
 const updateRecord = async (id, data) => {
 
     const existing =
@@ -73,7 +68,6 @@ const updateRecord = async (id, data) => {
     return repository.updateRecord(id, data);
 };
 
-// DELETE
 const deleteRecord = async (id) => {
 
     const existing =
