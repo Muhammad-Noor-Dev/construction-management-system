@@ -2,13 +2,11 @@ import { Children, cloneElement, isValidElement, useEffect, useMemo, useState } 
 import {
   ArrowLeft, ArrowRight, ArrowUpRight, Building2, CalendarDays, CheckCircle2,
   ChevronRight, CircleDollarSign, Edit3, HardHat, MapPin, Package,
-  Plus, Settings, Star, Truck, Users, WalletCards, X
+  Plus, Settings, Star, Truck, Users, X
 } from 'lucide-react';
 import { api, unwrap, nice } from '../lib/api';
 import { hasPermission } from '../config/modules';
-import PayrollWorkspace from './PayrollWorkspace';
 import AttendanceWorkspace from './AttendanceWorkspace';
-import Payslips from './Payslips';
 
 const cents = v => Math.round((Number(v || 0) + Number.EPSILON) * 100) / 100;
 const money = (v) => `Rs. ${cents(v).toLocaleString('en-PK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -129,13 +127,10 @@ export default function BusinessWorkspace({ root, routeIds = [], routeStack = nu
   else if (current.type === 'finance') content = <FinanceHome {...common} />;
   else if (current.type === 'issuances') content = <MaterialRequestsHome {...common} />;
   else if (current.type === 'workforce') content = <WorkforceHome {...common} />;
-  else if (current.type === 'payroll') content = <PayrollWorkspace token={token} user={user} notify={notify} />;
-  else if (current.type === 'payslips') content = <Payslips token={token} user={user} search={search} />;
   else if (current.type === 'attendance') content = <AttendanceWorkspace token={token} user={user} notify={notify} />;
   else if (current.type === 'admin') content = <GenericHome {...common} title="Administration" icon={Users} endpoint="/users" />;
   else if (current.type === 'settings') content = <SettingsHome {...common} />;
   else if (current.type === 'audit') content = <AuditHome {...common} />;
-  else if (current.type === 'reports') content = <ReportsHome {...common} />;
   else content = <ProjectsHome {...common} />;
   return <>{content}<ModalRouter token={token} user={user} modal={modal} setModal={setModal} notify={notify} />{toast && <div className="biz-toast" role="alert" aria-live="assertive">{toast}</div>}
   </>;
@@ -258,22 +253,22 @@ function ProjectDetail({ token, user, id, back, open, setModal, notify }) {
   const clients = clientsState.rows;
   const contractorsState = useRows('/contractors', token);
   const contractors = contractorsState.rows;
-  const reportState = useRows('/completion/reports/projects', token);
-  const report = reportState.rows.find(x => Number(x.id) === Number(id));
+  const costSummaryState = useRows(`/project-costs/${id}/summary`, token);
+  const costSummary = costSummaryState.data;
   const project = p?.id ? p : null;
   const clientStatementState = useRows(project?.client_id || project?.clientId ? `/completion/clients/${project.client_id || project.clientId}/statement` : '/clients', token);
   const clientStatement = clientStatementState.data;
-  const reloadProjectData = async () => { await Promise.all([projectState.reload(), sitesState.reload(), assignmentsState.reload(), costsState.reload(), clientPaymentsState.reload(), contractorPaymentsState.reload(), clientsState.reload(), contractorsState.reload(), reportState.reload(), clientStatementState.reload()]); };
+  const reloadProjectData = async () => { await Promise.all([projectState.reload(), sitesState.reload(), assignmentsState.reload(), costsState.reload(), clientPaymentsState.reload(), contractorPaymentsState.reload(), clientsState.reload(), contractorsState.reload(), costSummaryState.reload(), clientStatementState.reload()]); };
   const projectInvoices = (clientStatement?.invoices || []).filter(i => Number(i.project_id) === Number(id));
   const projectClientInvoiced = projectInvoices.reduce((s, x) => s + Number(x.amount || 0), 0);
   const projectClientPaid = projectInvoices.reduce((s, x) => s + Number(x.paid || 0), 0);
-  const budget = Number(project?.budget || report?.budget || 0);
-  const actual = Number(report?.actual_cost || 0);
+  const budget = Number(project?.budget || costSummary?.planned_cost || 0);
+  const actual = Number(costSummary?.actual_cost || 0);
   const clientPaid = clientPayments.reduce((s, x) => s + Number(x.amount || 0), 0);
   const clientOutstanding = Math.max(0, projectClientInvoiced - projectClientPaid);
   const contractorPaid = contractorPayments.reduce((s, x) => s + Number(x.amount || 0), 0);
   const payable = assignments.reduce((s, x) => s + Number(x.payable_amount || 0), 0);
-  const completion = project?.completion_percentage ?? project?.completionPercentage ?? report?.completion_percentage ?? 0;
+  const completion = project?.completion_percentage ?? project?.completionPercentage ?? 0;
   const canWrite = hasPermission(user, 'projects', 'write');
   async function updateCompletion() { if (!project) { notify('Project details are still loading. Please wait and try again.'); return; } setModal({ type: 'completion', project, token, notify, reload: reloadProjectData }); }
   return <div className="page biz-page">
@@ -308,7 +303,7 @@ function ProjectDetail({ token, user, id, back, open, setModal, notify }) {
             <div className="project-finance-heading"><div><span className="eyebrow">BUDGET TRACKER</span><h4>Budget used vs remaining</h4></div><strong>{budget ? `${Math.min(100, Math.max(0, actual / budget * 100)).toFixed(1)}% used` : 'Budget not set'}</strong></div>
             <div className="project-finance-track"><span style={{ width: `${budget ? Math.min(100, Math.max(0, actual / budget * 100)) : 0}%` }} /></div>
             <div className="project-finance-foot"><span><i className="finance-dot spent" /> Actual recorded cost <b>{money(actual)}</b></span><span><i className="finance-dot remaining" /> {budget - actual < 0 ? 'Over budget' : 'Budget remaining'} <b>{money(Math.abs(budget - actual))}</b></span></div>
-            <p>Actual cost is based on costs included in the backend project report. Client invoice balances and contractor balances below are separate obligations and should not be added to budget consumption a second time.</p>
+            <p>Actual cost includes recorded project costs and contractor payments. Client invoice balances are tracked separately.</p>
           </div>
           <div className="finance-strip">
             <Stat label="Client invoice balance" value={money(clientOutstanding)} sub="Invoiced minus received" />
@@ -625,7 +620,7 @@ function EmployeesHome({ token, user, search, open, setModal, notify }) {
   return <div className="page biz-page">
     <WorkspaceHeader eyebrow="WORKFORCE" title="Employees" action={<div className="head-actions"><ViewToggle value={viewMode} onChange={setViewMode} />{hasPermission(user, 'employees', 'write') && <button className="primary" onClick={() => setModal({ type: 'employee', reload, token, notify, user })}>
       <Plus size={16} /> New employee</button>}</div>}>
-      <p className="muted">Open an employee to see site assignment and payroll-related information without entering IDs.</p>
+      <p className="muted">Open an employee to see site assignment and employment information without entering IDs.</p>
     </WorkspaceHeader>{error && <div className="error">{error}</div>}{loading ? <div className="loading">Loading employees…</div> : <div className={viewMode === 'grid' ? 'biz-grid' : 'biz-list'}>{list.map(e => <Card key={e.id} icon={Users} title={e.full_name || e.fullName} subtitle={e.job_title || e.jobTitle || 'Employee'} meta={[e.payment_type || e.paymentType || 'Payment type not set', e.phone || 'No phone', (e.is_active ?? e.isActive) === false ? 'Inactive' : 'Active']} onClick={() => open('employee', e.id)} actions={hasPermission(user, 'employees', 'write') && (e.is_active ?? e.isActive) !== false ? <button className="secondary small-btn" onClick={async () => { if (!window.confirm(`Deactivate ${e.full_name || e.fullName}? They will remain in HR history but should not be assigned to new work.`)) return; try { await api(`/employees/${e.id}/deactivate`, { method: 'PATCH', token, body: {} }); await reload(); } catch (err) { setModal({ type: 'notice', message: `Employee could not be deactivated: ${err.message}` }); } }}>Deactivate</button> : null} />)}</div>}</div>
 }
 function EmployeeDetail({ token, user, id, back, setModal }) {
@@ -945,7 +940,7 @@ function GenericHome({ token, user, title, icon: Icon, endpoint, setModal, notif
     <WorkspaceHeader eyebrow="WORKSPACE" title={title} action={title === 'Administration' && <button className="secondary" onClick={() => onNavigate?.('audit', [])}>Open audit logs</button>}>
       <p className="muted">{title === 'Administration' ? 'Review, edit, enable, or disable existing login accounts. New staff logins are created from the workforce creation workflow.' : 'Manage this area through the connected records and existing backend workflows.'}</p>
     </WorkspaceHeader>
-    {title === 'Administration' && <div className="account-callout"><b>Administration vs workforce</b><span>Employees are HR/payroll records. System accounts are login identities with roles and permissions. Only give a login to staff who need to access the application, and assign the least-privileged role that fits their duties.</span></div>}
+    {title === 'Administration' && <div className="account-callout"><b>Administration vs workforce</b><span>Employees are workforce records. System accounts are login identities with roles and permissions. Only give a login to staff who need to access the application, and assign the least-privileged role that fits their duties.</span></div>}
     {title === 'Administration' && <Section title="Supervisor site access" eyebrow="SITE RESPONSIBILITY" action={<button className="secondary small-btn" onClick={supervisorAssignments.reload}>Refresh assignments</button>}>
       <p className="muted">Assign each Supervisor only to the sites they are responsible for. They can then view those site rosters and update daily-rate overrides for Daily Rate workers there.</p>
       <div className="form-grid">
@@ -1000,7 +995,7 @@ function GlobalLowStockThreshold({ token, notify, onSaved }) {
       });
       setExists(true);
       await onSaved?.();
-      notify('Global low-stock threshold saved. Dashboard alerts and material reports will use it immediately.');
+      notify('Global low-stock threshold saved. Dashboard low-stock alerts will use it immediately.');
     } catch (e) { notify(`Threshold was not saved: ${e.message}`); }
     finally { setSaving(false); }
   };
@@ -1022,7 +1017,7 @@ function SettingsHome({ token, user, search, setModal, notify }) {
   if (!hasPermission(user, 'settings', 'read')) return <div className="page biz-page"><div className="access-denied"><h2>Access restricted</h2><p>System settings are available to administrators only.</p></div></div>;
   return <div className="page biz-page">
     <WorkspaceHeader eyebrow="ADMINISTRATION" title="System Settings" action={<div className="head-actions"><button className="primary" onClick={() => setModal({ type: 'systemSetting', onSaved: state.reload })}><Plus size={16} /> Add setting</button><button className="secondary" onClick={state.reload}>Refresh</button></div>}>
-      <p className="muted">Configure system-wide behaviour. Saved configuration is read by the backend when alerts and reports are requested.</p>
+      <p className="muted">Configure system-wide behaviour. Saved configuration is read by the backend when stock alerts are requested.</p>
     </WorkspaceHeader>
     <GlobalLowStockThreshold token={token} notify={notify} onSaved={state.reload} />
     {state.error && <div className="error">Could not load system settings: {state.error}</div>}
@@ -1132,98 +1127,6 @@ function AuditHome({ token, user, search = '' }) {
   </div>;
 }
 
-
-function ReportChart({ title, description, data = [], series = [], emptyText = 'No report data available.' }) {
-  const [view, setView] = useState('bar');
-  const usable = data.filter(row => series.some(item => Number(row[item.key] || 0) > 0));
-  const maxValue = Math.max(1, ...usable.flatMap(row => series.map(item => Number(row[item.key] || 0))));
-  const total = usable.reduce((sum, row) => sum + series.reduce((inner, item) => inner + Math.max(0, Number(row[item.key] || 0)), 0), 0);
-  const palette = ['#3768d8', '#16a085', '#e59b35', '#9165c7'];
-  const donutParts = usable.flatMap(row => series.map((item, index) => ({ label: `${row.label} · ${item.label}`, value: Math.max(0, Number(row[item.key] || 0)), color: palette[index % palette.length] }))).filter(part => part.value > 0);
-  let running = 0;
-  const gradient = donutParts.map(part => {
-    const from = total ? running / total * 100 : 0;
-    running += part.value;
-    const to = total ? running / total * 100 : 0;
-    return `${part.color} ${from}% ${to}%`;
-  }).join(', ');
-  return <section className="report-chart-card">
-    <div className="report-chart-heading">
-      <div><h4>{title}</h4>{description && <p>{description}</p>}</div>
-      <label className="report-chart-select"><span>Chart type</span><select value={view} onChange={event => setView(event.target.value)}><option value="bar">Bar</option><option value="line">Line</option><option value="donut">Doughnut</option></select></label>
-    </div>
-    {!usable.length ? <div className="inline-empty">{emptyText}</div> : <>
-      {view === 'bar' && <div className="report-graph-bars">{usable.slice(0,12).map((row,index) => <div className="report-graph-bar-group" key={row.label || index}>
-        <div className="report-graph-bar-columns">{series.map((item,i) => <div className="report-graph-bar-column" key={item.key}><i className={`report-series-${i%4}`} style={{height:`${Math.max(2,Number(row[item.key]||0)/maxValue*100)}%`}} title={`${item.label}: ${money(row[item.key])}`}/></div>)}</div>
-        <span>{row.label}</span>
-      </div>)}</div>}
-      {view === 'line' && <div className="report-graph-line-wrap"><svg className="report-graph-line" viewBox="0 0 720 250" role="img" aria-label={title + ' line chart'} preserveAspectRatio="none">
-        {[0,1,2,3,4].map(n=><line key={n} x1="35" x2="700" y1={20+n*48} y2={20+n*48} className="report-graph-gridline"/>)}
-        {series.map((item,i)=>{const points=usable.slice(0,12).map((row,index)=>({x:35+(usable.slice(0,12).length<=1?0:index*665/(usable.slice(0,12).length-1)),y:212-(Number(row[item.key]||0)/maxValue*185)}));return <g key={item.key}><polyline points={points.map(p=>`${p.x},${p.y}`).join(' ')} className={`report-line-series-${i%4}`}/>{points.map((p,index)=><circle key={index} cx={p.x} cy={p.y} r="4" className={`report-point-series-${i%4}`}/>)}</g>})}
-      </svg><div className="report-graph-xlabels">{usable.slice(0,12).map((row,index)=><span key={row.label||index}>{row.label}</span>)}</div></div>}
-      {view === 'donut' && <div className="report-graph-donut-layout"><div className="report-graph-donut" style={{background:`conic-gradient(${gradient})`}}><div><b>{money(total)}</b><span>Total</span></div></div><div className="report-graph-legend">{donutParts.slice(0,18).map((part,index)=><div key={index}><i style={{background:part.color}}/><span>{part.label}</span><b>{money(part.value)}</b></div>)}</div></div>}
-      <div className="report-graph-series-legend">{series.map((item,index)=><span key={item.key}><i className={`report-series-${index%4}`}/>{item.label}</span>)}</div>
-    </>}
-  </section>;
-}
-
-function ReportsHome({ token, user }) {
-  const allowedTabs = ({ Admin: ['projects','finance','materials','payroll'], Management: ['projects','finance','materials','payroll'], Accounts: ['finance','payroll'], 'Project Manager': ['projects','materials'] })[user?.role] || [];
-  const [tab, setTab] = useState(user?.role === 'Accounts' ? 'finance' : 'projects');
-  useEffect(() => { if (!allowedTabs.includes(tab) && allowedTabs.length) setTab(allowedTabs[0]); }, [user?.role, tab]);
-  const endpoint = { projects: '/completion/reports/projects', finance: '/completion/reports/financial', materials: '/completion/reports/materials', payroll: '/completion/reports/payroll' }[tab];
-  const active = useRows(endpoint, token);
-  const projectRows = tab === 'projects' ? active.rows : [];
-  const totalBudget = projectRows.reduce((a, x) => a + Number(x.budget || 0), 0);
-  const totalActual = projectRows.reduce((a, x) => a + Number(x.actual_cost || 0), 0);
-  const statusCounts = ['Active', 'On Hold', 'Completed', 'Delayed'].map(status => ({ label: status, value: projectRows.filter(p => p.status === status).length }));
-  const financialData = tab === 'finance' && active.data && !Array.isArray(active.data) ? active.data : {};
-  const materialData = tab === 'materials' && active.data && !Array.isArray(active.data) ? active.data : {};
-  const stockRows = materialData.stock || [];
-  const lowStockRows = materialData.low_stock || [];
-  const monthly = financialData.monthly_trends || [];
-  const payrollRows = active.rows || [];
-  const payrollMonths = Object.values(payrollRows.reduce((acc,row)=>{
-    const key = `${row.year}-${String(row.month||'').padStart(2,'0')}`;
-    if(!acc[key]) acc[key]={label:key,net:0,gross:0,deductions:0};
-    acc[key].net += Number(row.net_pay||0);
-    acc[key].gross += Number(row.gross_salary||0);
-    acc[key].deductions += Number(row.total_deductions||0);
-    return acc;
-  },{})).sort((a,b)=>a.label.localeCompare(b.label));
-  const reportError = active.error;
-  return <div className="page biz-page">
-    <WorkspaceHeader eyebrow="REPORTING & INSIGHTS" title="Reports"><p className="muted">Visual summaries of project delivery, cash flow, inventory and payroll, using live backend report data.</p></WorkspaceHeader>
-    <div className="tabs report-tabs">{[['projects','Projects'],['finance','Financial'],['materials','Materials'],['payroll','Payroll']].filter(([key]) => allowedTabs.includes(key)).map(([key,label]) => <button key={key} type="button" aria-pressed={tab === key} className={tab === key ? 'tab active' : 'tab'} onClick={() => setTab(key)}>{label}</button>)}</div>
-    {reportError && <div className="error">{reportError}</div>}
-    {active.loading && <div className="loading">Loading {tab} report…</div>}
-    {tab === 'projects' && !active.loading && <>
-      <div className="stats-grid biz-stats"><Stat label="Projects" value={projectRows.length}/><Stat label="Total budget" value={money(totalBudget)}/><Stat label="Actual cost" value={money(totalActual)}/><Stat label="Budget remaining" value={money(totalBudget-totalActual)} tone={totalBudget-totalActual<0?'danger':'success'}/></div>
-      <div className="report-chart-grid">
-        <ReportChart title="Budget vs actual cost" description="Portfolio-wide comparison across all projects." data={projectRows.map(x=>({label:x.name,budget:Number(x.budget||0),actual:Number(x.actual_cost||0)}))} series={[{key:'budget',label:'Budget'},{key:'actual',label:'Actual cost'}]} emptyText="Project cost data will appear here once projects have budgets and recorded costs."/>
-        <ReportChart title="Project status distribution" description="How projects are distributed by current status." data={statusCounts} series={[{key:'value',label:'Projects'}]} emptyText="No project status data available."/>
-      </div>
-      <Section title="Project details" eyebrow="DETAILED PORTFOLIO REPORT"><div className="biz-table"><table><thead><tr><th>Project</th><th>Status</th><th>Completion</th><th>Sites</th><th>Budget</th><th>Actual cost</th><th>Variance</th></tr></thead><tbody>{projectRows.map(x=><tr key={x.id}><td>{x.name}</td><td>{x.status}</td><td>{Number(x.completion_percentage||0)}%</td><td>{x.sites??0}</td><td>{money(x.budget)}</td><td>{money(x.actual_cost)}</td><td>{money(x.variance)}</td></tr>)}</tbody></table></div>{!projectRows.length&&<div className="inline-empty">No project report data returned.</div>}</Section>
-    </>}
-    {tab === 'finance' && !active.loading && <>
-      <div className="stats-grid biz-stats"><Stat label="Client receipts" value={money(financialData.revenue)}/><Stat label="Contractor payments" value={money(financialData.contractor_payments)}/><Stat label="Outstanding dues" value={money(financialData.outstanding_dues)} tone="danger"/></div>
-      <ReportChart title="Monthly cash flow" description="Compare money received from clients with contractor payments." data={monthly.map(x=>({label:x.month,revenue:Number(x.revenue||0),payments:Number(x.contractor_payments||0)}))} series={[{key:'revenue',label:'Client receipts'},{key:'payments',label:'Contractor payments'}]} emptyText="Monthly trends will appear after payments are recorded."/>
-    </>}
-    {tab === 'materials' && !active.loading && <>
-      <div className="stats-grid biz-stats"><Stat label="Inventory items" value={stockRows.length}/><Stat label="Low-stock alerts" value={lowStockRows.length} tone={lowStockRows.length?'danger':'success'}/><Stat label="Tracked movements" value={(materialData.movements||[]).length}/></div>
-      <div className="report-chart-grid">
-        <ReportChart title="Stock by item" description="Current on-hand quantity for tracked inventory." data={stockRows.slice(0,15).map(x=>({label:x.name,stock:Number(x.stock||0),threshold:Number(x.threshold||0)}))} series={[{key:'stock',label:'On hand'},{key:'threshold',label:'Low-stock threshold'}]} emptyText="No inventory data available."/>
-        <ReportChart title="Low-stock distribution" description="Items currently at or below their configured threshold." data={lowStockRows.slice(0,12).map(x=>({label:x.name,value:Number(x.quantity||0)}))} series={[{key:'value',label:'Low-stock quantity'}]} emptyText="No low-stock items currently need attention."/>
-      </div>
-      <Section title="Low-stock details" eyebrow="ACTION REQUIRED"><div className="biz-table"><table><thead><tr><th>Item</th><th>On hand</th><th>Threshold</th><th>Unit</th></tr></thead><tbody>{lowStockRows.map(x=><tr key={x.id}><td>{x.name}</td><td>{x.quantity}</td><td>{x.threshold}</td><td>{x.unit||'—'}</td></tr>)}</tbody></table></div>{!lowStockRows.length&&<div className="inline-empty">No low-stock alerts.</div>}</Section>
-    </>}
-    {tab === 'payroll' && !active.loading && <>
-      <div className="stats-grid biz-stats"><Stat label="Payroll records" value={payrollRows.length}/><Stat label="Gross payroll" value={money(payrollRows.reduce((sum,x)=>sum+Number(x.gross_salary||0),0))}/><Stat label="Deductions" value={money(payrollRows.reduce((sum,x)=>sum+Number(x.total_deductions||0),0))}/><Stat label="Net payroll" value={money(payrollRows.reduce((sum,x)=>sum+Number(x.net_pay||0),0))}/></div>
-      <ReportChart title="Monthly payroll" description="Gross pay, deductions and net pay grouped by payroll period." data={payrollMonths} series={[{key:'gross',label:'Gross pay'},{key:'deductions',label:'Deductions'},{key:'net',label:'Net pay'}]} emptyText="Payroll chart data will appear after payroll records are generated."/>
-      <Section title="Payroll report" eyebrow="PAYROLL RECORDS"><div className="biz-table"><table><thead><tr><th>Period</th><th>Employee</th><th>Status</th><th>Gross</th><th>Deductions</th><th>Net pay</th></tr></thead><tbody>{payrollRows.map(x=><tr key={x.payroll_record_id||`${x.period_id}-${x.employee_id}`}><td>{x.year}-{String(x.month||'').padStart(2,'0')}</td><td>{x.full_name||'—'}</td><td>{x.status||'—'}</td><td>{money(x.gross_salary)}</td><td>{money(x.total_deductions)}</td><td>{money(x.net_pay)}</td></tr>)}</tbody></table></div>{!payrollRows.length&&<div className="inline-empty">No payroll report data returned.</div>}</Section>
-    </>}
-  </div>;
-}
 
 function FormButton({ onClick, children, primary = false }) {
   return <button type="button" className={primary ? 'primary' : 'secondary'} onClick={event => {
