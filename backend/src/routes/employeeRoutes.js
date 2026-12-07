@@ -13,11 +13,9 @@ const {
 const router = express.Router();
 
 
-// All employee routes require authentication
 router.use(authenticate);
 
 
-// Create employee
 router.post(
     "/",
     validate(createEmployeeSchema),
@@ -25,21 +23,18 @@ router.post(
 );
 
 
-// Get all employees
 router.get(
     "/",
     employeeController.getAllEmployees
 );
 
 
-// Get employee by ID
 router.get(
     "/:id",
     employeeController.getEmployeeById
 );
 
 
-// Update employee
 router.put(
     "/:id",
     validate(updateEmployeeSchema),
@@ -47,7 +42,6 @@ router.put(
 );
 
 
-// Deactivate employee
 router.patch(
     "/:id/deactivate",
     employeeController.deactivateEmployee
