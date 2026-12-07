@@ -14,8 +14,6 @@ const {
 const router = express.Router();
 
 
-// LOGIN
-// Public
 router.post(
     "/login",
     validate(loginSchema),
@@ -23,8 +21,6 @@ router.post(
 );
 
 
-// CREATE USER
-// Admin only
 router.post(
     "/register",
     authenticate,
@@ -34,7 +30,6 @@ router.post(
 );
 
 
-// CURRENT USER
 router.get(
     "/me",
     authenticate,
