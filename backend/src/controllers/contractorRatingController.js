@@ -2,7 +2,6 @@ const service =
     require("../services/contractorRatingService");
 
 
-// CREATE
 const createContractorRating = async (
     req,
     res
@@ -45,7 +44,6 @@ const createContractorRating = async (
 };
 
 
-// GET ALL
 const getAllContractorRatings = async (
     req,
     res
@@ -80,7 +78,6 @@ const getAllContractorRatings = async (
 };
 
 
-// GET ONE
 const getContractorRatingById = async (
     req,
     res
@@ -139,7 +136,6 @@ const getContractorRatingById = async (
 };
 
 
-// UPDATE
 const updateContractorRating = async (
     req,
     res
@@ -200,7 +196,6 @@ const updateContractorRating = async (
 };
 
 
-// DELETE
 const deleteContractorRating = async (
     req,
     res
