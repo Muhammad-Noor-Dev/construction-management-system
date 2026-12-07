@@ -10,7 +10,6 @@ This is a frontend-only patch. Backend and database files were not changed.
 - Fixed warehouse detail loading states and added readable unavailable/not-found states instead of an empty page.
 - Improved inventory workflows: show available stock in material requests, validate quantities before submitting, support requesting stock for a site from its site workspace, and distinguish site consumption records from warehouse stock movements.
 - Added site material-consumption create/update UI using existing endpoints and schema fields.
-- Added report tabs with graphical project status, budget-vs-actual, monthly cash-flow and stock-level visualizations alongside detailed tables.
 - Added Admin-only system account creation from Administration and employee profiles. This uses the existing `/users` endpoint and seeded role IDs. The current schema does **not** contain an employee-to-user foreign key, so the UI explicitly warns that a login is a separate user record and is not linked to the employee record.
 - Kept the existing layout, visual language, navigation model, and backend workflows. No database or backend behavior was altered.
 
