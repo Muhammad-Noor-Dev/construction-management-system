@@ -1,6 +1,5 @@
 const pool = require("../config/database");
 
-// CREATE
 const createSetting = async ({
     setting_key,
     setting_value,
@@ -35,7 +34,6 @@ const createSetting = async ({
     return result.rows[0];
 };
 
-// GET ALL
 const findAllSettings = async () => {
     const result = await pool.query(
         `
@@ -57,7 +55,6 @@ const findAllSettings = async () => {
     return result.rows;
 };
 
-// GET BY KEY
 const findSettingByKey = async (settingKey) => {
     const result = await pool.query(
         `
@@ -81,7 +78,6 @@ const findSettingByKey = async (settingKey) => {
     return result.rows[0] || null;
 };
 
-// GET BY ID
 const findSettingById = async (id) => {
     const result = await pool.query(
         `
@@ -105,7 +101,6 @@ const findSettingById = async (id) => {
     return result.rows[0] || null;
 };
 
-// UPDATE BY KEY
 const updateSetting = async (
     settingKey,
     {
@@ -142,7 +137,6 @@ const updateSetting = async (
     return result.rows[0] || null;
 };
 
-// DELETE BY KEY
 const deleteSetting = async (settingKey) => {
     const result = await pool.query(
         `
@@ -162,7 +156,6 @@ const deleteSetting = async (settingKey) => {
     return result.rows[0] || null;
 };
 
-// CHECK USER
 const findUserById = async (userId) => {
     const result = await pool.query(
         `
