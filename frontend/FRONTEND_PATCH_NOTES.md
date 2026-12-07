@@ -1,6 +1,6 @@
 # HR Builders CMS — Frontend patch notes
 
-This is a frontend-only patch. Backend and database files were not changed.
+This branch removes Reports and Payroll/Payslip functionality from the frontend and backend. The database schema is retained unchanged, including its existing payroll tables.
 
 ## Updates in this revision
 - Fixed project edit flow: form values reset when opening a different project, validates required values and date order, shows saving state, awaits data refresh, and no longer opens the completion editor after saving project details.
@@ -11,7 +11,7 @@ This is a frontend-only patch. Backend and database files were not changed.
 - Improved inventory workflows: show available stock in material requests, validate quantities before submitting, support requesting stock for a site from its site workspace, and distinguish site consumption records from warehouse stock movements.
 - Added site material-consumption create/update UI using existing endpoints and schema fields.
 - Added Admin-only system account creation from Administration and employee profiles. This uses the existing `/users` endpoint and seeded role IDs. The current schema does **not** contain an employee-to-user foreign key, so the UI explicitly warns that a login is a separate user record and is not linked to the employee record.
-- Kept the existing layout, visual language, navigation model, and backend workflows. No database or backend behavior was altered.
+- Removed Reports, Payroll, and Payslips screens, routes, permissions, services, and related employee compensation fields. Existing project, workforce, attendance, finance, and materials workflows remain in place.
 
 ## Install and run
 From this `frontend` folder:
@@ -24,6 +24,5 @@ npm run dev
 The frontend expects the API at `http://localhost:5000/api` by default. To change it, copy `.env.example` to `.env` and set `VITE_API_URL`.
 
 ## Verification
-- All 41 frontend JavaScript/JSX files passed TypeScript's syntax transpilation check.
-- A full Vite production build could not be completed in this environment because dependency installation did not finish, so runtime/API behavior still needs testing against the user's running PostgreSQL-backed backend.
+- A frontend production build and backend test run have not yet been performed for this branch. Run `npm run build` in `frontend` and `npm test` in `backend`, then exercise the retained workflows against PostgreSQL.
 - `node_modules` is intentionally excluded from the ZIP.
