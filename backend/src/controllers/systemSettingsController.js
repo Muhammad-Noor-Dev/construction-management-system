@@ -1,7 +1,6 @@
 const service =
     require("../services/systemSettingsService");
 
-// CREATE
 const createSetting = async (req, res) => {
 
     try {
@@ -32,7 +31,6 @@ const createSetting = async (req, res) => {
     }
 };
 
-// GET ALL
 const getAllSettings = async (req, res) => {
 
     try {
@@ -61,7 +59,6 @@ const getAllSettings = async (req, res) => {
     }
 };
 
-// GET BY KEY
 const getSettingByKey = async (req, res) => {
 
     try {
@@ -85,7 +82,6 @@ const getSettingByKey = async (req, res) => {
     }
 };
 
-// GET BY ID
 const getSettingById = async (req, res) => {
 
     try {
@@ -121,7 +117,6 @@ const getSettingById = async (req, res) => {
     }
 };
 
-// UPDATE
 const updateSetting = async (req, res) => {
 
     try {
@@ -153,7 +148,6 @@ const updateSetting = async (req, res) => {
     }
 };
 
-// DELETE
 const deleteSetting = async (req, res) => {
 
     try {
