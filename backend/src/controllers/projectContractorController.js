@@ -2,7 +2,6 @@ const service =
     require("../services/projectContractorService");
 
 
-// CREATE
 const createProjectContractor = async (
     req,
     res
@@ -39,7 +38,6 @@ const createProjectContractor = async (
 };
 
 
-// GET ALL
 const getAllProjectContractors = async (
     req,
     res
@@ -74,7 +72,6 @@ const getAllProjectContractors = async (
 };
 
 
-// GET ONE
 const getProjectContractorById = async (
     req,
     res
@@ -133,7 +130,6 @@ const getProjectContractorById = async (
 };
 
 
-// UPDATE
 const updateProjectContractor = async (
     req,
     res
@@ -194,7 +190,6 @@ const updateProjectContractor = async (
 };
 
 
-// DELETE
 const deleteProjectContractor = async (
     req,
     res
