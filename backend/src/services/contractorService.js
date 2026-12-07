@@ -2,21 +2,18 @@ const repository =
     require("../repositories/contractorRepository");
 
 
-// Create
 const createContractor = async (data) => {
 
     return repository.createContractor(data);
 };
 
 
-// Get all
 const getAllContractors = async () => {
 
     return repository.findAllContractors();
 };
 
 
-// Get one
 const getContractorById = async (id) => {
 
     const contractor =
@@ -33,7 +30,6 @@ const getContractorById = async (id) => {
 };
 
 
-// Update
 const updateContractor = async (id, data) => {
 
     const existing =
@@ -53,7 +49,6 @@ const updateContractor = async (id, data) => {
 };
 
 
-// Delete
 const deleteContractor = async (id) => {
 
     const existing =
