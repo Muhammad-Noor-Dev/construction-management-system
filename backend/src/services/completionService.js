@@ -110,8 +110,6 @@ async function configuredGlobalLowStockThreshold(){
 
 async function lowStock(){
   const globalThreshold=await configuredGlobalLowStockThreshold();
-  // Evaluate stock independently for each warehouse. Combining quantities
-  // across warehouses can hide a shortage at one location.
   return (await pool.query(`
     SELECT i.id,i.id AS item_id,i.name,i.unit,
       w.id AS warehouse_id,w.name AS warehouse_name,
