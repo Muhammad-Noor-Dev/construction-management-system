@@ -37,6 +37,14 @@ const assignmentFields = {
         .optional(),
 
 
+    dailyRateOverride: z
+        .coerce
+        .number()
+        .positive(
+            "Daily rate override must be greater than 0"
+        )
+        .nullable()
+        .optional()
 };
 
 
