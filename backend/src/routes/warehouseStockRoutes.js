@@ -20,7 +20,6 @@ const router = express.Router();
 router.use(authenticate);
 
 
-// CREATE
 router.post(
     "/",
     validate(warehouseStockSchema),
@@ -28,21 +27,18 @@ router.post(
 );
 
 
-// GET ALL
 router.get(
     "/",
     controller.getAllStock
 );
 
 
-// GET ONE
 router.get(
     "/:id",
     controller.getStockById
 );
 
 
-// UPDATE
 router.put(
     "/:id",
     validate(warehouseStockSchema),
@@ -50,7 +46,6 @@ router.put(
 );
 
 
-// DELETE
 router.delete(
     "/:id",
     controller.deleteStock
