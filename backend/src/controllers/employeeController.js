@@ -101,7 +101,6 @@ const updateEmployee = async (req, res) => {
             });
         }
 
-        // Get old employee data BEFORE updating
         const oldEmployee =
             await employeeService.getEmployeeById(id);
 
@@ -158,7 +157,6 @@ const deactivateEmployee = async (req, res) => {
             });
         }
 
-        // Get old data BEFORE deactivation
         const oldEmployee =
             await employeeService.getEmployeeById(id);
 
