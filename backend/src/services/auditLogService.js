@@ -1,10 +1,8 @@
 const repository =
     require("../repositories/auditLogRepository");
 
-// CREATE
 const createLog = async (data) => {
 
-    // user_id is optional because the database allows NULL
     if (data.user_id !== undefined && data.user_id !== null) {
 
         const user =
@@ -40,12 +38,10 @@ const createLog = async (data) => {
     });
 };
 
-// GET ALL
 const getAllLogs = async () => {
     return repository.findAllLogs();
 };
 
-// GET ONE
 const getLogById = async (id) => {
 
     const log =
@@ -60,7 +56,6 @@ const getLogById = async (id) => {
     return log;
 };
 
-// GET BY USER
 const getLogsByUser = async (userId) => {
 
     const user =
@@ -79,7 +74,6 @@ const getLogsByUser = async (userId) => {
     );
 };
 
-// GET BY TABLE
 const getLogsByTable = async (
     tableName
 ) => {
