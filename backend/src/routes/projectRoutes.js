@@ -18,11 +18,9 @@ const {
 const router = express.Router();
 
 
-// Every project endpoint requires authentication
 router.use(authenticate);
 
 
-// Create project
 router.post(
     "/",
     validate(createProjectSchema),
@@ -30,21 +28,18 @@ router.post(
 );
 
 
-// Get all projects
 router.get(
     "/",
     projectController.getAllProjects
 );
 
 
-// Get project by ID
 router.get(
     "/:id",
     projectController.getProjectById
 );
 
 
-// Update project
 router.put(
     "/:id",
     validate(updateProjectSchema),
