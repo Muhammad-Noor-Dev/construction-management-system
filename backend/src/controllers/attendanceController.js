@@ -2,7 +2,6 @@ const attendanceService =
     require("../services/attendanceService");
 
 
-// CREATE
 const createAttendance = async (req, res) => {
 
     try {
@@ -36,7 +35,6 @@ const createAttendance = async (req, res) => {
 };
 
 
-// GET ALL
 const getAllAttendance = async (req, res) => {
 
     try {
@@ -68,7 +66,6 @@ const getAllAttendance = async (req, res) => {
 };
 
 
-// GET ONE
 const getAttendanceById = async (req, res) => {
 
     try {
@@ -130,7 +127,6 @@ const getAttendanceById = async (req, res) => {
 };
 
 
-// UPDATE
 const updateAttendance = async (req, res) => {
 
     try {
@@ -194,7 +190,6 @@ const updateAttendance = async (req, res) => {
 };
 
 
-// DELETE
 const deleteAttendance = async (req, res) => {
 
     try {
