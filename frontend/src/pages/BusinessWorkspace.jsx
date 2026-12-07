@@ -389,6 +389,18 @@ function SiteDetail({ token, user, id, back, open, setModal, notify }) {
   const employees = useRows('/employees', token).rows;
   const employeeAssignmentsState = useRows('/employee-site-assignments', token);
   const employeeAssignments = employeeAssignmentsState.rows.filter(a => Number(a.site_id) === Number(id));
+  async function editSupervisorDailyRate(assignment) {
+    const current = assignment.daily_rate_override ?? '';
+    const answer = window.prompt(`Daily rate override for ${assignment.employee_name}. Leave blank to use the employee's standard daily rate.`, String(current));
+    if (answer === null) return;
+    const value = answer.trim() === '' ? null : Number(answer);
+    if (value !== null && (!Number.isFinite(value) || value <= 0)) { notify('Enter a daily rate greater than zero, or leave it blank.'); return; }
+    try {
+      await api(`/employee-site-assignments/${assignment.id}/daily-rate`, { method: 'PATCH', token, body: { dailyRateOverride: value } });
+      await employeeAssignmentsState.reload();
+      notify('Daily rate override saved.');
+    } catch (e) { notify(`Daily rate was not updated: ${e.message}`); }
+  }
   const contractors = useRows('/contractors', token).rows;
   const materialsState = useRows(`/completion/sites/${id}/material-consumption`, token);
   const materials = materialsState.rows;
@@ -441,7 +453,14 @@ function SiteDetail({ token, user, id, back, open, setModal, notify }) {
         <Plus size={14} /> Assign employee</button>}</div>}>{employeeAssignments.length ? <div className={employeeViewMode === 'grid' ? 'biz-grid compact-grid' : 'stack-list'}>{employeeAssignments.map(a => {
           const e = employees.find(x => Number(x.id) === Number(a.employee_id));
           const employeeName = a.employee_name || e?.full_name || e?.fullName || 'Employee';
-          return employeeViewMode === 'grid' ? <Card key={a.id} icon={Users} title={employeeName} subtitle={e?.job_title || e?.jobTitle || 'Worker'} meta={[`From ${String(a.start_date || '—').slice(0,10)}`]} onClick={user?.role === 'Supervisor' ? undefined : () => open('employee', a.employee_id)} /> : <div className="list-row" key={a.id}><div><b>{employeeName}</b><span>{e?.job_title || e?.jobTitle || 'Worker'} • from {String(a.start_date || '—').slice(0,10)}</span></div>{user?.role !== 'Supervisor' ? <button className="icon-btn small" onClick={() => open('employee', a.employee_id)}><ChevronRight size={17} /></button> : null}</div>;
+          const paymentType = a.payment_type || e?.payment_type || e?.paymentType || '';
+          const effectiveRate = a.daily_rate_override ?? a.daily_rate;
+          const canSetRate = user?.role === 'Supervisor' && paymentType === 'Daily Rate';
+          const rateMeta = paymentType === 'Daily Rate' ? `Daily rate: Rs. ${Number(effectiveRate || 0).toLocaleString('en-PK')}${a.daily_rate_override != null ? ' (site override)' : ' (standard)'}` : paymentType;
+          return employeeViewMode === 'grid' ? <Card key={a.id} icon={Users} title={employeeName} subtitle={paymentType || e?.job_title || e?.jobTitle || 'Worker'} meta={[`From ${String(a.start_date || '—').slice(0,10)}`, rateMeta].filter(Boolean)} onClick={user?.role === 'Supervisor' ? undefined : () => open('employee', a.employee_id)} actions={canSetRate ? <button className="secondary small-btn" onClick={() => editSupervisorDailyRate(a)}>Set daily rate</button> : null} /> : <div className="list-row" key={a.id}>
+            <div><b>{employeeName}</b><span>{paymentType || e?.job_title || e?.jobTitle || 'Worker'} • from {String(a.start_date || '—').slice(0,10)}{rateMeta ? ` • ${rateMeta}` : ''}</span></div>
+            {canSetRate ? <button className="secondary small-btn" onClick={() => editSupervisorDailyRate(a)}>Set daily rate</button> : user?.role !== 'Supervisor' ? <button className="icon-btn small" onClick={() => open('employee', a.employee_id)}><ChevronRight size={17} /></button> : null}
+          </div>;
         })}</div> : <div className="inline-empty">No employees assigned yet.</div>}</Section>
     </div>
     <Section title="Material consumption" eyebrow="SITE MATERIALS" action={<div className="action-row">{hasPermission(user, 'issuances', 'write') && <button className="primary small-btn" onClick={() => setModal({ type: 'materialRequest', siteId: id, sites: [s].filter(Boolean), items: inventoryItems, warehouses, token, notify, onSaved: async () => { await Promise.all([materialsState.reload(), issuanceRequestsState.reload(), issuanceItemsState.reload()]); } })}><Plus size={14}/> Request material</button>}{hasPermission(user, 'site-materials', 'write') && <button className="secondary small-btn" onClick={() => setModal({ type: 'siteMaterial', siteId: id, siteName: s?.name, items: inventoryItems.filter(i => !materials.some(m => Number(m.item_id) === Number(i.id))), reload: materialsState.reload })}><Plus size={14}/> Record material</button>}</div>}>
@@ -614,10 +633,10 @@ function EmployeeDetail({ token, user, id, back, setModal }) {
       <p className="muted">Assignment and job information stay connected to the employee.</p>
     </WorkspaceHeader>
     <div className="stats-grid biz-stats">
-      <Stat label="Job title" value={emp?.job_title || emp?.jobTitle || '—'} />
-      <Stat label="Hire date" value={String(emp?.hire_date || emp?.hireDate || '—').slice(0,10)} />
+      <Stat label="Payment type" value={emp?.payment_type || emp?.paymentType || '—'} />
+      <Stat label="Monthly gross" value={money(emp?.monthly_gross || emp?.monthlyGross)} />
+      <Stat label="Daily rate" value={money(emp?.daily_rate || emp?.dailyRate)} />
       <Stat label="Phone" value={emp?.phone || '—'} />
-      <Stat label="Status" value={(emp?.is_active ?? emp?.isActive) === false ? 'Inactive' : 'Active'} />
     </div>
     <Section title="Site assignments" eyebrow="WHERE THEY WORK" action={<ViewToggle value={assignmentViewMode} onChange={setAssignmentViewMode} />}>{assigns.length ? <div className={assignmentViewMode === 'grid' ? 'biz-grid compact-grid' : 'biz-list'}>{assigns.map(a => {
       const s = sites.find(x => Number(x.id) === Number(a.site_id));
