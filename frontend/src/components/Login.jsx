@@ -24,7 +24,7 @@ export default function Login({ onLogin, sessionExpired = false }) {
         <span className="eyebrow">HR BUILDERS</span>
         <h1>Construction<br />
           <em>Management</em> System</h1>
-        <p>Projects, people, payroll and materials in one operational workspace.</p>
+        <p>Projects, people and materials in one operational workspace.</p>
       </div>
       <div className="login-stats">
         <span>
