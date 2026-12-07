@@ -140,7 +140,7 @@ const findEmployeeByCnic = async (cnic) => {
             created_at,
             updated_at
         FROM employees
-        WHERE cnic = $1
+        WHERE regexp_replace(cnic, '[^0-9]', '', 'g') = regexp_replace($1, '[^0-9]', '', 'g')
         LIMIT 1
         `,
         [cnic]
