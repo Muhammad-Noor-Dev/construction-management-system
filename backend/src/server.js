@@ -32,18 +32,6 @@ const supervisorSiteAssignmentRoutes =
 const attendanceRoutes =
     require("./routes/attendanceRoutes");
 
-const payrollPeriodRoutes =
-    require("./routes/payrollPeriodRoutes");
-
-const payrollRecordRoutes =
-    require("./routes/payrollRecordRoutes");
-
-const payrollDeductionRoutes =
-    require("./routes/payrollDeductionRoutes");
-
-const payslipRoutes =
-    require("./routes/payslipRoutes");
-
 const contractorRoutes =
     require("./routes/contractorRoutes");
 
@@ -159,26 +147,6 @@ app.use(
 app.use(
     "/api/attendance",
     attendanceRoutes
-);
-
-app.use(
-    "/api/payroll-periods",
-    payrollPeriodRoutes
-);
-
-app.use(
-    "/api/payroll-records",
-    payrollRecordRoutes
-);
-
-app.use(
-    "/api/payroll-deductions",
-    payrollDeductionRoutes
-);
-
-app.use(
-    "/api/payslips",
-    payslipRoutes
 );
 
 app.use(
