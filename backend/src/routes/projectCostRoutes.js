@@ -8,11 +8,9 @@ const { createProjectCostSchema, updateProjectCostSchema } = require("../validat
 const router = express.Router();
 router.use(authenticate);
 
-// Management and project roles can view project cost information.
 router.get("/:projectId", controller.getProjectCosts);
 router.get("/:projectId/summary", controller.getProjectCostSummary);
 
-// Only Admin and Project Manager can enter/change project costs.
 router.post(
     "/:projectId",
     authorizeRoles("Admin", "Project Manager"),
