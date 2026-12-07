@@ -1,7 +1,6 @@
 const pool = require("../config/database");
 
 
-// Create payment
 const createClientPayment = async ({
     clientId,
     projectId,
@@ -54,7 +53,6 @@ const createClientPayment = async ({
 };
 
 
-// Get all payments
 const findAllClientPayments = async () => {
 
     const result = await pool.query(
@@ -98,7 +96,6 @@ const findAllClientPayments = async () => {
 };
 
 
-// Get payment by ID
 const findClientPaymentById = async (id) => {
 
     const result = await pool.query(
@@ -145,7 +142,6 @@ const findClientPaymentById = async (id) => {
 };
 
 
-// Check client exists
 const clientExists = async (clientId) => {
 
     const result = await pool.query(
@@ -162,7 +158,6 @@ const clientExists = async (clientId) => {
 };
 
 
-// Check project exists
 const projectExists = async (projectId) => {
 
     const result = await pool.query(
@@ -179,7 +174,6 @@ const projectExists = async (projectId) => {
 };
 
 
-// Check project belongs to client
 const projectBelongsToClient = async (
     projectId,
     clientId
@@ -203,7 +197,6 @@ const projectBelongsToClient = async (
 };
 
 
-// Recalculate an invoice after its payment rows change. Cancelled invoices remain cancelled.
 const syncInvoiceStatus = async (client, invoiceNumber) => {
     await client.query(
         `UPDATE client_invoices i
