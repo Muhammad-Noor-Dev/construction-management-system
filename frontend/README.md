@@ -18,7 +18,6 @@ The frontend uses the backend's JWT login and sends `Authorization: Bearer <toke
 - Finance supports recording both client receipts and contractor payments.
 - Warehouse pages show explicit loading/error/not-found states. Stock receipt, material request/approval, damage, waste, and movement history are grouped in the warehouse workspace.
 - Site pages support requesting material from a source warehouse and recording site-level consumption values.
-- Reports include visual project, financial, inventory and payroll summaries, with detail tables.
 - Admins can create system login accounts with an appropriate role. Employee records and login users are separate in the supplied database schema, so creating a user does not establish a foreign-key relationship to the employee record.
 
 ## Roles
