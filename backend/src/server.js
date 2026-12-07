@@ -88,11 +88,9 @@ const PORT =
     process.env.PORT || 5000;
 
 
-// Middleware
 app.use(cors({ origin: true, credentials: true }));
 app.use(express.json());
 
-// Make the authenticated user available to PostgreSQL audit triggers.
 const authenticate = require("./middleware/authMiddleware");
 const contextMiddleware = require("./middleware/contextMiddleware");
 const rbacMatrix = require("./middleware/rbacMatrix");
@@ -102,7 +100,6 @@ app.use("/api", (req,res,next)=>{
 });
 
 
-// Routes
 
 app.use(
     "/api/auth",
@@ -226,7 +223,6 @@ app.use(
 
 app.use("/api/users", userRoutes);
 app.use("/api/completion", completionRoutes);
-// Root route
 
 app.get("/", (req, res) => {
 
@@ -238,7 +234,6 @@ app.get("/", (req, res) => {
 });
 
 
-// Start server
 
 const startServer = async () => {
 
