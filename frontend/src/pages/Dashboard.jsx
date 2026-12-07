@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowUpRight, Building2, CalendarDays, CheckCircle2, CircleDollarSign, ClipboardCheck, Package, RefreshCw, Users, WalletCards, AlertTriangle } from 'lucide-react';
+import { ArrowUpRight, Building2, CalendarDays, CheckCircle2, CircleDollarSign, ClipboardCheck, Package, RefreshCw, Users, AlertTriangle } from 'lucide-react';
 import { api, unwrap } from '../lib/api';
 import { hasPermission } from '../config/modules';
 import StatCard from '../components/StatCard';
@@ -21,9 +21,9 @@ const projectStatus = p => String(p.status ?? p.project_status ?? p.projectStatu
 const isOngoingProject = p => ['active', 'delayed'].includes(projectStatus(p));
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
 const roles = {
-  Admin: { heading: 'Your control center', intro: 'Review approvals, system activity and business health.', actions: [['issuances','Review material requests',ClipboardCheck],['payroll','Review payroll',WalletCards],['audit','Open audit logs',CheckCircle2],['reports','View reports',CircleDollarSign]] },
-  Management: { heading: 'Business overview', intro: 'Monitor project delivery, approvals and financial performance.', actions: [['projects','Review projects',Building2],['reports','View reports',CircleDollarSign],['issuances','Track material requests',ClipboardCheck]] },
-  Accounts: { heading: 'Finance & payroll workspace', intro: 'Focus on receipts, contractor payments and monthly payroll.', actions: [['finance','Record / review payments',CircleDollarSign],['payroll','Process payroll',WalletCards],['reports','Financial reports',ArrowUpRight]] },
+  Admin: { heading: 'Your control center', intro: 'Review approvals, system activity and business health.', actions: [['issuances','Review material requests',ClipboardCheck],['audit','Open audit logs',CheckCircle2],['reports','View reports',CircleDollarSign]] },
+  Management: { heading: 'Business overview', intro: 'Monitor project delivery, approvals and financial performance.', actions: [['projects','Review projects',Building2],['issuances','Track material requests',ClipboardCheck]] },
+  Accounts: { heading: 'Finance workspace', intro: 'Focus on receipts and contractor payments.', actions: [['finance','Record / review payments',CircleDollarSign]] },
   'Project Manager': { heading: 'Project delivery', intro: 'Keep project progress, site activity and material requests moving.', actions: [['projects','Open projects',Building2],['attendance','Review attendance',CalendarDays],['issuances','Track material requests',ClipboardCheck]] },
   Supervisor: { heading: 'Site operations', intro: 'Record today’s attendance and submit site material requests.', actions: [['attendance','Mark today’s attendance',CalendarDays],['issuances','Material requests',ClipboardCheck],['sites','Open sites',Building2]] },
   'Store Manager': { heading: 'Warehouse operations', intro: 'Prioritize pending material approvals and stock levels.', actions: [['warehouses','Manage warehouses',Package],['issuances','Review material requests',ClipboardCheck],['inventory','Check inventory',Package]] }
@@ -62,7 +62,7 @@ export default function Dashboard({ token, setActive, user }) {
   const pending = requests.filter(r => String(r.status || '').toLowerCase() === 'pending');
   const pendingCount = Math.max(pending.length, Number(obj.pending_approvals || 0));
   const roleView = roles[user?.role] || { heading: 'Your workspace', intro: 'Your dashboard shows tasks available to your role.', actions: [] };
-  const permissionKey = { finance: 'client-payments', payroll: 'payroll-periods', inventory: 'items', warehouses: 'warehouses', reports: 'projects', sites: 'sites' };
+  const permissionKey = { finance: 'client-payments', inventory: 'items', warehouses: 'warehouses', sites: 'sites' };
   const quickActions = roleView.actions.filter(([key]) => key === 'dashboard' || (key === 'issuances' ? canReadRequests : hasPermission(user, key === 'attendance' ? 'attendance' : (permissionKey[key] || key), 'read')));
   async function review(req, action) {
     setBusyId(req.id); setActionError('');
