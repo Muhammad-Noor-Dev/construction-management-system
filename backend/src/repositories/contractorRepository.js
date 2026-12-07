@@ -1,7 +1,6 @@
 const pool = require("../config/database");
 
 
-// Create contractor
 const createContractor = async ({
     name,
     specialization,
@@ -43,7 +42,6 @@ const createContractor = async ({
 };
 
 
-// Get all contractors
 const findAllContractors = async () => {
 
     const result = await pool.query(
@@ -66,7 +64,6 @@ const findAllContractors = async () => {
 };
 
 
-// Get contractor by ID
 const findContractorById = async (id) => {
 
     const result = await pool.query(
@@ -91,7 +88,6 @@ const findContractorById = async (id) => {
 };
 
 
-// Update contractor
 const updateContractor = async (
     id,
     {
@@ -141,7 +137,6 @@ const updateContractor = async (
 };
 
 
-// Delete contractor
 const deleteContractor = async (id) => {
 
     const result = await pool.query(
