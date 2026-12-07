@@ -3,7 +3,7 @@ const { z } = require("zod");
 const normalizePhone = value => {
     const digits = value.replace(/\D/g, "");
     const national = digits.startsWith("92") ? digits.slice(2) : digits;
-    return `+92 ${national.slice(1, 4)} ${national.slice(4)}`;
+    return `+92 ${national.slice(0, 3)} ${national.slice(3)}`;
 };
 const phoneSchema = z.preprocess(
     value => value === "" ? null : value,
