@@ -2,7 +2,6 @@ const repository =
     require("../repositories/inventoryCategoryRepository");
 
 
-// CREATE
 const createCategory = async (data) => {
 
     const nameExists =
@@ -22,14 +21,12 @@ const createCategory = async (data) => {
 };
 
 
-// GET ALL
 const getAllCategories = async () => {
 
     return repository.findAllCategories();
 };
 
 
-// GET ONE
 const getCategoryById = async (id) => {
 
     const category =
@@ -46,7 +43,6 @@ const getCategoryById = async (id) => {
 };
 
 
-// UPDATE
 const updateCategory = async (
     id,
     data
@@ -84,7 +80,6 @@ const updateCategory = async (
 };
 
 
-// DELETE
 const deleteCategory = async (id) => {
 
     const existing =
