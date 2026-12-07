@@ -2,7 +2,6 @@ const repository =
     require("../repositories/projectContractorRepository");
 
 
-// Create
 const createProjectContractor = async (data) => {
 
     const {
@@ -14,7 +13,6 @@ const createProjectContractor = async (data) => {
     } = data;
 
 
-    // Check project
     const projectExists =
         await repository.projectExists(projectId);
 
@@ -26,7 +24,6 @@ const createProjectContractor = async (data) => {
     }
 
 
-    // Check site
     const siteExists =
         await repository.siteExists(siteId);
 
@@ -38,7 +35,6 @@ const createProjectContractor = async (data) => {
     }
 
 
-    // Check contractor
     const contractorExists =
         await repository.contractorExists(
             contractorId
@@ -52,7 +48,6 @@ const createProjectContractor = async (data) => {
     }
 
 
-    // Make sure site belongs to project
     const siteBelongs =
         await repository.siteBelongsToProject(
             siteId,
@@ -67,7 +62,6 @@ const createProjectContractor = async (data) => {
     }
 
 
-    // Date validation
     if (
         endDate &&
         startDate > endDate
@@ -87,7 +81,6 @@ const createProjectContractor = async (data) => {
         throw new Error("Payable amount cannot be negative");
     }
 
-    // Duplicate check
     const duplicate =
         await repository.findDuplicateAssignment({
             siteId,
@@ -110,14 +103,12 @@ const createProjectContractor = async (data) => {
 };
 
 
-// Get all
 const getAllProjectContractors = async () => {
 
     return repository.findAllProjectContractors();
 };
 
 
-// Get one
 const getProjectContractorById = async (id) => {
 
     const assignment =
@@ -138,7 +129,6 @@ const getProjectContractorById = async (id) => {
 };
 
 
-// Update
 const updateProjectContractor = async (
     id,
     data
@@ -167,7 +157,6 @@ const updateProjectContractor = async (
     } = data;
 
 
-    // Check project
     const projectExists =
         await repository.projectExists(projectId);
 
@@ -179,7 +168,6 @@ const updateProjectContractor = async (
     }
 
 
-    // Check site
     const siteExists =
         await repository.siteExists(siteId);
 
@@ -191,7 +179,6 @@ const updateProjectContractor = async (
     }
 
 
-    // Check contractor
     const contractorExists =
         await repository.contractorExists(
             contractorId
@@ -205,7 +192,6 @@ const updateProjectContractor = async (
     }
 
 
-    // Check site/project relationship
     const siteBelongs =
         await repository.siteBelongsToProject(
             siteId,
@@ -220,7 +206,6 @@ const updateProjectContractor = async (
     }
 
 
-    // Date validation
     if (
         endDate &&
         startDate > endDate
@@ -232,7 +217,6 @@ const updateProjectContractor = async (
     }
 
 
-    // Duplicate check
     const duplicate =
         await repository.findDuplicateAssignment({
             siteId,
@@ -257,7 +241,6 @@ const updateProjectContractor = async (
 };
 
 
-// Delete
 const deleteProjectContractor = async (id) => {
 
     const existing =
