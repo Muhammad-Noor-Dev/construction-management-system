@@ -1,6 +1,5 @@
 const pool = require("../config/database");
 
-// CREATE
 const createRecord = async ({
     site_id,
     item_id,
@@ -43,7 +42,6 @@ const createRecord = async ({
     return result.rows[0];
 };
 
-// GET ALL
 const findAllRecords = async () => {
     const result = await pool.query(
         `
@@ -71,7 +69,6 @@ const findAllRecords = async () => {
     return result.rows;
 };
 
-// GET ONE
 const findRecordById = async (id) => {
     const result = await pool.query(
         `
@@ -101,7 +98,6 @@ const findRecordById = async (id) => {
     return result.rows[0] || null;
 };
 
-// GET BY SITE
 const findRecordsBySiteId = async (siteId) => {
     const result = await pool.query(
         `
@@ -131,7 +127,6 @@ const findRecordsBySiteId = async (siteId) => {
     return result.rows;
 };
 
-// CHECK SITE
 const findSiteById = async (siteId) => {
     const result = await pool.query(
         `
@@ -150,7 +145,6 @@ const findSiteById = async (siteId) => {
     return result.rows[0] || null;
 };
 
-// CHECK ITEM
 const findItemById = async (itemId) => {
     const result = await pool.query(
         `
@@ -170,7 +164,6 @@ const findItemById = async (itemId) => {
     return result.rows[0] || null;
 };
 
-// UPDATE
 const updateRecord = async (
     id,
     {
@@ -212,7 +205,6 @@ const updateRecord = async (
     return result.rows[0] || null;
 };
 
-// DELETE
 const deleteRecord = async (id) => {
     const result = await pool.query(
         `
