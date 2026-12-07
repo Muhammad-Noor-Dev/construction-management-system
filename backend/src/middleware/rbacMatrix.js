@@ -28,7 +28,6 @@ const MATRIX = [
 module.exports=(req,res,next)=>{
   const match=MATRIX.find(x=>x.p.test(req.path));
   if(!match) return next();
-  if (req.path.startsWith('/employee-site-assignments/') && req.path.endsWith('/daily-rate') && req.method === 'PATCH' && req.user.role === 'Supervisor') return next();
   const read=req.method==='GET';
   const allowed=(read?match.read:match.write);
   if(allowed.includes(req.user.role)) return next();
