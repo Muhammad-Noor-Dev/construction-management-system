@@ -1,7 +1,6 @@
 const pool = require("../config/database");
 
 
-// CREATE
 const createWarehouse = async ({
     name,
     location
@@ -32,7 +31,6 @@ const createWarehouse = async ({
 };
 
 
-// GET ALL
 const findAllWarehouses = async () => {
 
     const result = await pool.query(
@@ -54,7 +52,6 @@ const findAllWarehouses = async () => {
 };
 
 
-// GET ONE
 const findWarehouseById = async (id) => {
 
     const result = await pool.query(
@@ -79,7 +76,6 @@ const findWarehouseById = async (id) => {
 };
 
 
-// CHECK NAME
 const warehouseNameExists = async (
     name,
     excludeId = null
@@ -109,7 +105,6 @@ const warehouseNameExists = async (
 };
 
 
-// UPDATE
 const updateWarehouse = async (
     id,
     {
@@ -147,7 +142,6 @@ const updateWarehouse = async (
 };
 
 
-// DELETE
 const deleteWarehouse = async (id) => {
 
     const result = await pool.query(
