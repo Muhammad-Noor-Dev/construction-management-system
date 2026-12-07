@@ -189,6 +189,21 @@ const updateAssignment = async (req, res) => {
 };
 
 
+const updateDailyRateOverride = async (req, res) => {
+    try {
+        const raw = req.body.dailyRateOverride;
+        if (!(raw === null || (typeof raw === "number" && Number.isFinite(raw) && raw > 0))) {
+            return res.status(400).json({ success: false, message: "dailyRateOverride must be null or a positive number" });
+        }
+        const data = await assignmentService.updateDailyRateOverride(req.params.id, req.user, raw);
+        return res.status(200).json({ success: true, message: "Daily rate override updated", data });
+    } catch (error) {
+        const status = error.message.startsWith("Invalid") ? 400 : 403;
+        return res.status(status).json({ success: false, message: error.message });
+    }
+};
+
+
 const deleteAssignment = async (req, res) => {
 
     try {
@@ -256,5 +271,6 @@ module.exports = {
     getAllAssignments,
     getAssignmentById,
     updateAssignment,
+    updateDailyRateOverride,
     deleteAssignment
 };
