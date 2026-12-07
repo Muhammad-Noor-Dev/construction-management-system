@@ -2,7 +2,6 @@ const service =
     require("../services/inventoryCategoryService");
 
 
-// CREATE
 const createCategory = async (
     req,
     res
@@ -44,7 +43,6 @@ const createCategory = async (
 };
 
 
-// GET ALL
 const getAllCategories = async (
     req,
     res
@@ -84,7 +82,6 @@ const getAllCategories = async (
 };
 
 
-// GET ONE
 const getCategoryById = async (
     req,
     res
@@ -149,7 +146,6 @@ const getCategoryById = async (
 };
 
 
-// UPDATE
 const updateCategory = async (
     req,
     res
@@ -219,7 +215,6 @@ const updateCategory = async (
 };
 
 
-// DELETE
 const deleteCategory = async (
     req,
     res
