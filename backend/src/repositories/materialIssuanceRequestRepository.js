@@ -1,7 +1,6 @@
 const pool = require("../config/database");
 
 
-// CREATE REQUEST
 const createRequest = async ({
     site_id,
     warehouse_id,
@@ -40,7 +39,6 @@ const createRequest = async ({
 };
 
 
-// GET ALL REQUESTS
 const findAllRequests = async () => {
 
     const result = await pool.query(
@@ -89,7 +87,6 @@ const findAllRequests = async () => {
 };
 
 
-// GET ONE
 const findRequestById = async (id) => {
 
     const result = await pool.query(
@@ -141,7 +138,6 @@ const findRequestById = async (id) => {
 };
 
 
-// CHECK SITE
 const siteExists = async (siteId) => {
 
     const result = await pool.query(
@@ -158,7 +154,6 @@ const siteExists = async (siteId) => {
 };
 
 
-// CHECK WAREHOUSE
 const warehouseExists = async (warehouseId) => {
 
     const result = await pool.query(
@@ -175,7 +170,6 @@ const warehouseExists = async (warehouseId) => {
 };
 
 
-// CHECK REQUEST
 const findRequestRaw = async (id) => {
 
     const result = await pool.query(
@@ -192,7 +186,6 @@ const findRequestRaw = async (id) => {
 };
 
 
-// APPROVE REQUEST
 const approveRequest = async (
     id,
     approvedBy
@@ -232,7 +225,6 @@ const approveRequest = async (
 };
 
 
-// REJECT REQUEST
 const rejectRequest = async (
     id,
     approvedBy,
