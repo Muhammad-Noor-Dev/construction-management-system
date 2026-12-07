@@ -22,11 +22,9 @@ const {
 const router = express.Router();
 
 
-// Authentication required
 router.use(authenticate);
 
 
-// Create attendance
 router.post(
     "/",
     validate(createAttendanceSchema),
@@ -34,21 +32,18 @@ router.post(
 );
 
 
-// Get all attendance
 router.get(
     "/",
     attendanceController.getAllAttendance
 );
 
 
-// Get attendance by ID
 router.get(
     "/:id",
     attendanceController.getAttendanceById
 );
 
 
-// Update attendance
 router.put(
     "/:id",
     validate(updateAttendanceSchema),
@@ -56,7 +51,6 @@ router.put(
 );
 
 
-// Delete attendance
 router.delete(
     "/:id",
     attendanceController.deleteAttendance
