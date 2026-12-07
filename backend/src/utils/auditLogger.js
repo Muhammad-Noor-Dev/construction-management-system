@@ -18,7 +18,6 @@ const logAudit = async ({
             new_values: newValues
         });
     } catch (error) {
-        // Audit failure should not break the main business operation
         console.error("Audit logging failed:", error.message);
     }
 };
