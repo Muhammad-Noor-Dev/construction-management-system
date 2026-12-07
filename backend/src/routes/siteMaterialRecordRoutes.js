@@ -19,39 +19,33 @@ const router = express.Router();
 
 router.use(authenticate);
 
-// CREATE
 router.post(
     "/",
     validate(createSiteMaterialRecordSchema),
     controller.createRecord
 );
 
-// GET ALL
 router.get(
     "/",
     controller.getAllRecords
 );
 
-// GET BY SITE
 router.get(
     "/site/:siteId",
     controller.getRecordsBySite
 );
 
-// GET ONE
 router.get(
     "/:id",
     controller.getRecordById
 );
 
-// UPDATE
 router.put(
     "/:id",
     validate(updateSiteMaterialRecordSchema),
     controller.updateRecord
 );
 
-// DELETE
 router.delete(
     "/:id",
     controller.deleteRecord
