@@ -2,7 +2,6 @@ const service =
     require("../services/contractorService");
 
 
-// CREATE
 const createContractor = async (req, res) => {
 
     try {
@@ -34,7 +33,6 @@ const createContractor = async (req, res) => {
 };
 
 
-// GET ALL
 const getAllContractors = async (req, res) => {
 
     try {
@@ -64,7 +62,6 @@ const getAllContractors = async (req, res) => {
 };
 
 
-// GET ONE
 const getContractorById = async (req, res) => {
 
     try {
@@ -114,7 +111,6 @@ const getContractorById = async (req, res) => {
 };
 
 
-// UPDATE
 const updateContractor = async (req, res) => {
 
     try {
@@ -168,7 +164,6 @@ const updateContractor = async (req, res) => {
 };
 
 
-// DELETE
 const deleteContractor = async (req, res) => {
 
     try {
