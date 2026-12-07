@@ -26,4 +26,4 @@ The UI reflects the authenticated user's role, but the backend remains the autho
 
 ## Notes
 
-This branch removes Reports and Payroll/Payslip functionality from the frontend and backend while retaining the existing database schema. A production build and end-to-end runtime test have not yet been run for this branch. See `FRONTEND_PATCH_NOTES.md` for scope and verification steps.
+This branch removes selected modules from the frontend and backend while retaining the existing database schema. A production build and end-to-end runtime test have not yet been run for this branch. See `FRONTEND_PATCH_NOTES.md` for scope and verification steps.
