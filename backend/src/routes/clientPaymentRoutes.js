@@ -20,7 +20,6 @@ const router = express.Router();
 router.use(authenticate);
 
 
-// CREATE
 router.post(
     "/",
     validate(createClientPaymentSchema),
@@ -28,22 +27,18 @@ router.post(
 );
 
 
-// GET ALL
 router.get(
     "/",
     controller.getAllClientPayments
 );
 
 
-// GET ONE
 router.get(
     "/:id",
     controller.getClientPaymentById
 );
 
 
-// Client payment records are immutable after creation.
-// No PUT or DELETE endpoints are intentionally exposed.
 
 
 module.exports = router;
