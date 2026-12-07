@@ -3,7 +3,6 @@ const repository =
 const pool = require("../config/database");
 
 
-// CREATE
 const createItem = async (data, userId) => {
     const client = await pool.connect();
     try {
@@ -37,14 +36,12 @@ const createItem = async (data, userId) => {
 };
 
 
-// GET ALL
 const getAllItems = async () => {
 
     return repository.findAllItems();
 };
 
 
-// GET BY REQUEST
 const getItemsByRequest = async (
     requestId
 ) => {
@@ -69,7 +66,6 @@ const getItemsByRequest = async (
 };
 
 
-// GET ONE
 const getItemById = async (
     id
 ) => {
@@ -90,7 +86,6 @@ const getItemById = async (
 };
 
 
-// DELETE
 const deleteItem = async (
     id,
     userId
