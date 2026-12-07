@@ -2,7 +2,6 @@ const service =
     require("../services/inventoryItemService");
 
 
-// CREATE
 const createItem = async (
     req,
     res
@@ -44,7 +43,6 @@ const createItem = async (
 };
 
 
-// GET ALL
 const getAllItems = async (
     req,
     res
@@ -84,7 +82,6 @@ const getAllItems = async (
 };
 
 
-// GET ONE
 const getItemById = async (
     req,
     res
@@ -149,7 +146,6 @@ const getItemById = async (
 };
 
 
-// UPDATE
 const updateItem = async (
     req,
     res
@@ -219,7 +215,6 @@ const updateItem = async (
 };
 
 
-// DELETE
 const deleteItem = async (
     req,
     res
