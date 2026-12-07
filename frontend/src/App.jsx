@@ -21,7 +21,6 @@ function readHash() {
   const parts = raw.split('/').filter(Boolean);
   const root = parts[0] || 'dashboard';
   const tail = parts.slice(1);
-  // Typed route segments preserve the exact nested detail page across refreshes.
   if (tail.length >= 2 && tail.length % 2 === 0) {
     const stack = [];
     let valid = true;
