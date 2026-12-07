@@ -2,7 +2,6 @@ const assignmentService =
     require("../services/employeeSiteAssignmentService");
 
 
-// CREATE
 const createAssignment = async (req, res) => {
 
     try {
@@ -36,7 +35,6 @@ const createAssignment = async (req, res) => {
 };
 
 
-// GET ALL
 const getAllAssignments = async (req, res) => {
 
     try {
@@ -68,7 +66,6 @@ const getAllAssignments = async (req, res) => {
 };
 
 
-// GET ONE
 const getAssignmentById = async (req, res) => {
 
     try {
@@ -130,7 +127,6 @@ const getAssignmentById = async (req, res) => {
 };
 
 
-// UPDATE
 const updateAssignment = async (req, res) => {
 
     try {
@@ -193,7 +189,6 @@ const updateAssignment = async (req, res) => {
 };
 
 
-// DELETE
 const deleteAssignment = async (req, res) => {
 
     try {
