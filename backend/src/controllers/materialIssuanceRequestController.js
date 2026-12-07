@@ -5,7 +5,6 @@ const completionService =
     require("../services/completionService");
 
 
-// CREATE
 const createRequest = async (
     req,
     res
@@ -48,7 +47,6 @@ const createRequest = async (
 };
 
 
-// SUBMIT DRAFT REQUEST
 const submitRequest = async (req, res) => {
     try {
         const request = await service.submitRequest(req.params.id, req.user.userId);
@@ -67,7 +65,6 @@ const submitRequest = async (req, res) => {
 };
 
 
-// GET ALL
 const getAllRequests = async (
     req,
     res
@@ -107,7 +104,6 @@ const getAllRequests = async (
 };
 
 
-// GET ONE
 const getRequestById = async (
     req,
     res
@@ -172,9 +168,6 @@ const getRequestById = async (
 };
 
 
-// APPROVE
-// Use the same transactional workflow as the completion endpoint.
-// This prevents a status-only approval that leaves warehouse stock unchanged.
 const approveRequest = async (
     req,
     res
@@ -245,8 +238,6 @@ const approveRequest = async (
 };
 
 
-// REJECT
-// Reuse the shared workflow so both API paths have identical status handling.
 const rejectRequest = async (
     req,
     res
