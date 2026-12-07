@@ -18,11 +18,9 @@ const {
 const router = express.Router();
 
 
-// Every site endpoint requires authentication
 router.use(authenticate);
 
 
-// Create site
 router.post(
     "/",
     validate(createSiteSchema),
@@ -30,21 +28,18 @@ router.post(
 );
 
 
-// Get all sites
 router.get(
     "/",
     siteController.getAllSites
 );
 
 
-// Get site by ID
 router.get(
     "/:id",
     siteController.getSiteById
 );
 
 
-// Update site
 router.put(
     "/:id",
     validate(updateSiteSchema),
@@ -52,7 +47,6 @@ router.put(
 );
 
 
-// Delete site
 router.delete(
     "/:id",
     siteController.deleteSite
