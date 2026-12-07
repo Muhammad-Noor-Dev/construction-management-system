@@ -2,7 +2,6 @@ const assignmentRepository =
     require("../repositories/employeeSiteAssignmentRepository");
 
 
-// Create assignment
 const createAssignment = async (data) => {
 
     const {
@@ -13,7 +12,6 @@ const createAssignment = async (data) => {
     } = data;
 
 
-    // Check employee
     const employeeExists =
         await assignmentRepository.employeeExists(
             employeeId
@@ -28,7 +26,6 @@ const createAssignment = async (data) => {
     }
 
 
-    // Check site
     const siteExists =
         await assignmentRepository.siteExists(
             siteId
@@ -43,7 +40,6 @@ const createAssignment = async (data) => {
     }
 
 
-    // Check duplicate
     const duplicate =
         await assignmentRepository.findDuplicateAssignment({
             employeeId,
@@ -69,14 +65,12 @@ const createAssignment = async (data) => {
 };
 
 
-// Get all
 const getAllAssignments = async (user) => {
     const supervisorUserId = user?.role === 'Supervisor' ? Number(user.userId) : null;
     return assignmentRepository.findAllAssignments(supervisorUserId);
 };
 
 
-// Get one
 const getAssignmentById = async (id, user) => {
     const supervisorUserId = user?.role === 'Supervisor' ? Number(user.userId) : null;
     const assignment = await assignmentRepository.findAssignmentById(id, supervisorUserId);
@@ -94,7 +88,6 @@ const getAssignmentById = async (id, user) => {
 };
 
 
-// Update
 const updateAssignment = async (id, data) => {
 
     const existingAssignment =
@@ -117,7 +110,6 @@ const updateAssignment = async (id, data) => {
     } = data;
 
 
-    // Check employee
     const employeeExists =
         await assignmentRepository.employeeExists(
             employeeId
@@ -132,7 +124,6 @@ const updateAssignment = async (id, data) => {
     }
 
 
-    // Check site
     const siteExists =
         await assignmentRepository.siteExists(
             siteId
@@ -147,7 +138,6 @@ const updateAssignment = async (id, data) => {
     }
 
 
-    // Check duplicate
     const duplicate =
         await assignmentRepository.findDuplicateAssignment({
             employeeId,
@@ -177,7 +167,6 @@ const updateAssignment = async (id, data) => {
 };
 
 
-// Delete
 const deleteAssignment = async (id) => {
 
     const existingAssignment =
