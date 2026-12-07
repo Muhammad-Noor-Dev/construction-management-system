@@ -199,10 +199,37 @@ const deactivateEmployee = async (req, res) => {
 };
 
 
+const activateEmployee = async (req, res) => {
+    try {
+        const id = Number(req.params.id);
+        if (!Number.isInteger(id) || id <= 0) {
+            return res.status(400).json({ success: false, message: "Invalid employee ID" });
+        }
+        const oldEmployee = await employeeService.getEmployeeById(id);
+        const employee = await employeeService.activateEmployee(id);
+        await logAudit({
+            userId: req.user?.id ?? null,
+            action: "UPDATE",
+            tableName: "employees",
+            recordId: employee.id,
+            oldValues: oldEmployee,
+            newValues: employee
+        });
+        return res.status(200).json({ success: true, message: "Employee activated successfully", data: employee });
+    } catch (error) {
+        return res.status(error.message === "Employee not found" ? 404 : 400).json({
+            success: false,
+            message: error.message
+        });
+    }
+};
+
+
 module.exports = {
     createEmployee,
     getAllEmployees,
     getEmployeeById,
     updateEmployee,
-    deactivateEmployee
+    deactivateEmployee,
+    activateEmployee
 };
