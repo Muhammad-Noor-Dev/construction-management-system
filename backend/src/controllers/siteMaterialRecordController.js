@@ -1,7 +1,6 @@
 const service =
     require("../services/siteMaterialRecordService");
 
-// CREATE
 const createRecord = async (req, res) => {
 
     try {
@@ -41,7 +40,6 @@ const createRecord = async (req, res) => {
     }
 };
 
-// GET ALL
 const getAllRecords = async (req, res) => {
 
     try {
@@ -70,7 +68,6 @@ const getAllRecords = async (req, res) => {
     }
 };
 
-// GET ONE
 const getRecordById = async (req, res) => {
 
     try {
@@ -106,7 +103,6 @@ const getRecordById = async (req, res) => {
     }
 };
 
-// GET BY SITE
 const getRecordsBySite = async (req, res) => {
 
     try {
@@ -154,7 +150,6 @@ const getRecordsBySite = async (req, res) => {
     }
 };
 
-// UPDATE
 const updateRecord = async (req, res) => {
 
     try {
@@ -195,7 +190,6 @@ const updateRecord = async (req, res) => {
     }
 };
 
-// DELETE
 const deleteRecord = async (req, res) => {
 
     try {
