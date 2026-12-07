@@ -2,7 +2,6 @@ const repository =
     require("../repositories/contractorRatingRepository");
 
 
-// CREATE
 const createContractorRating = async (data) => {
 
     const {
@@ -12,7 +11,6 @@ const createContractorRating = async (data) => {
     } = data;
 
 
-    // Check contractor
     const contractorExists =
         await repository.contractorExists(
             contractorId
@@ -26,7 +24,6 @@ const createContractorRating = async (data) => {
     }
 
 
-    // Check project
     const projectExists =
         await repository.projectExists(
             projectId
@@ -40,7 +37,6 @@ const createContractorRating = async (data) => {
     }
 
 
-    // Contractor must have been assigned to project
     const assigned =
         await repository.contractorAssignedToProject(
             contractorId,
@@ -55,7 +51,6 @@ const createContractorRating = async (data) => {
     }
 
 
-    // Rating validation
     if (
         !Number.isInteger(rating) ||
         rating < 1 ||
@@ -68,7 +63,6 @@ const createContractorRating = async (data) => {
     }
 
 
-    // Duplicate rating
     const existing =
         await repository.findExistingRating(
             contractorId,
@@ -89,14 +83,12 @@ const createContractorRating = async (data) => {
 };
 
 
-// GET ALL
 const getAllContractorRatings = async () => {
 
     return repository.findAllContractorRatings();
 };
 
 
-// GET ONE
 const getContractorRatingById = async (id) => {
 
     const rating =
@@ -117,7 +109,6 @@ const getContractorRatingById = async (id) => {
 };
 
 
-// UPDATE
 const updateContractorRating = async (
     id,
     data
@@ -144,7 +135,6 @@ const updateContractorRating = async (
     } = data;
 
 
-    // Check contractor
     const contractorExists =
         await repository.contractorExists(
             contractorId
@@ -158,7 +148,6 @@ const updateContractorRating = async (
     }
 
 
-    // Check project
     const projectExists =
         await repository.projectExists(
             projectId
@@ -172,7 +161,6 @@ const updateContractorRating = async (
     }
 
 
-    // Check assignment
     const assigned =
         await repository.contractorAssignedToProject(
             contractorId,
@@ -187,7 +175,6 @@ const updateContractorRating = async (
     }
 
 
-    // Rating validation
     if (
         !Number.isInteger(rating) ||
         rating < 1 ||
@@ -200,7 +187,6 @@ const updateContractorRating = async (
     }
 
 
-    // Duplicate check
     const duplicate =
         await repository.findExistingRating(
             contractorId,
@@ -224,7 +210,6 @@ const updateContractorRating = async (
 };
 
 
-// DELETE
 const deleteContractorRating = async (id) => {
 
     const existing =
