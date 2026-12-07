@@ -47,5 +47,10 @@ router.patch(
     employeeController.deactivateEmployee
 );
 
+router.patch(
+    "/:id/activate",
+    employeeController.activateEmployee
+);
+
 
 module.exports = router;
