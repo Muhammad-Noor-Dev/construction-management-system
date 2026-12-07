@@ -1,5 +1,3 @@
--- Assign each Supervisor login to one or more sites.
--- Run once against the existing cms_database. This does not reset or alter existing records.
 BEGIN;
 
 CREATE TABLE IF NOT EXISTS supervisor_site_assignments (
