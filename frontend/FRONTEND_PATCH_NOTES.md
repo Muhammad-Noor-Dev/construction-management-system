@@ -1,6 +1,6 @@
 # HR Builders CMS — Frontend patch notes
 
-This branch removes Reports and Payroll/Payslip functionality from the frontend and backend. The database schema is retained unchanged, including its existing payroll tables.
+This branch removes the selected modules from the frontend and backend while retaining the existing database schema.
 
 ## Updates in this revision
 - Fixed project edit flow: form values reset when opening a different project, validates required values and date order, shows saving state, awaits data refresh, and no longer opens the completion editor after saving project details.
