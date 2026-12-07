@@ -19,7 +19,6 @@ const OUT_STOCK_TYPES = [
 ];
 
 
-// CREATE TRANSACTION
 const createTransaction = async (data) => {
 
     const client = await pool.connect();
@@ -29,9 +28,6 @@ const createTransaction = async (data) => {
         await client.query("BEGIN");
 
 
-        // --------------------------------
-        // CHECK WAREHOUSE
-        // --------------------------------
 
         const warehouseExists =
             await repository.warehouseExists(
@@ -47,9 +43,6 @@ const createTransaction = async (data) => {
         }
 
 
-        // --------------------------------
-        // CHECK ITEM
-        // --------------------------------
 
         const itemExists =
             await repository.itemExists(
@@ -65,9 +58,6 @@ const createTransaction = async (data) => {
         }
 
 
-        // --------------------------------
-        // CHECK SITE
-        // --------------------------------
 
         const siteExists =
             await repository.siteExists(
@@ -83,9 +73,6 @@ const createTransaction = async (data) => {
         }
 
 
-        // --------------------------------
-        // LOCK EXISTING STOCK
-        // --------------------------------
 
         let stock =
             await repository.getStockForUpdate(
@@ -105,9 +92,6 @@ const createTransaction = async (data) => {
         }
 
 
-        // --------------------------------
-        // DETERMINE STOCK DIRECTION
-        // --------------------------------
 
         const isStockIn =
             IN_STOCK_TYPES.includes(
@@ -157,9 +141,6 @@ const createTransaction = async (data) => {
         }
 
 
-        // --------------------------------
-        // CREATE STOCK IF MISSING
-        // --------------------------------
 
         if (!stock) {
 
@@ -189,9 +170,6 @@ const createTransaction = async (data) => {
         }
 
 
-        // --------------------------------
-        // CREATE TRANSACTION
-        // --------------------------------
 
         const transaction =
             await repository.createTransaction(
@@ -218,14 +196,12 @@ const createTransaction = async (data) => {
 };
 
 
-// GET ALL
 const getAllTransactions = async () => {
 
     return repository.findAllTransactions();
 };
 
 
-// GET ONE
 const getTransactionById = async (id) => {
 
     const transaction =
