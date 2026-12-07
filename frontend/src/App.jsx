@@ -73,7 +73,8 @@ export default function App() {
     window.location.hash = ''
   }
   if (!token || !user) return <Login onLogin={login} sessionExpired={sessionExpired} />;
-  const active = ['payroll','payslips','reports'].includes(route.root) ? 'dashboard' : route.root;
+  const validRoots = ['dashboard','attendance','issuances','projects','clients','contractors','workforce','inventory','warehouses','finance','admin','settings','audit'];
+  const active = validRoots.includes(route.root) ? route.root : 'dashboard';
   const title = { dashboard: 'Dashboard', attendance: 'Attendance', issuances: 'Material Requests', projects: 'Projects', clients: 'Clients', contractors: 'Contractors', workforce: 'Workforce', inventory: 'Inventory', warehouses: 'Warehouses', finance: 'Payments', admin: 'Administration', settings: 'System Settings', audit: 'Audit logs' }[active] || 'CMS Workspace';
   return <div className="app">
     <Sidebar active={active} setActive={k => go(k)} user={user} onLogout={logout} collapsed={collapsed} setCollapsed={setCollapsed} />
