@@ -2,7 +2,6 @@ const authService =
     require("../services/authService");
 
 
-// CREATE USER
 const register = async (req, res) => {
 
     try {
@@ -44,7 +43,6 @@ const register = async (req, res) => {
 };
 
 
-// LOGIN
 const login = async (req, res) => {
 
     try {
@@ -86,7 +84,6 @@ const login = async (req, res) => {
 };
 
 
-// CURRENT USER
 const getCurrentUser = async (req, res) => {
 
     try {
