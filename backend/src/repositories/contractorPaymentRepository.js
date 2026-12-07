@@ -1,7 +1,6 @@
 const pool = require("../config/database");
 
 
-// CREATE PAYMENT
 const createContractorPayment = async ({
     contractorId,
     projectId,
@@ -63,7 +62,6 @@ const createContractorPayment = async ({
 };
 
 
-// GET ALL PAYMENTS
 const findAllContractorPayments = async () => {
 
     const result = await pool.query(
@@ -107,7 +105,6 @@ const findAllContractorPayments = async () => {
 };
 
 
-// GET PAYMENT BY ID
 const findContractorPaymentById = async (id) => {
 
     const result = await pool.query(
@@ -154,7 +151,6 @@ const findContractorPaymentById = async (id) => {
 };
 
 
-// CHECK CONTRACTOR EXISTS
 const contractorExists = async (contractorId) => {
 
     const result = await pool.query(
@@ -171,7 +167,6 @@ const contractorExists = async (contractorId) => {
 };
 
 
-// CHECK PROJECT EXISTS
 const projectExists = async (projectId) => {
 
     const result = await pool.query(
@@ -188,7 +183,6 @@ const projectExists = async (projectId) => {
 };
 
 
-// UPDATE PAYMENT
 const updateContractorPayment = async (
     id,
     {
@@ -245,7 +239,6 @@ const updateContractorPayment = async (
 };
 
 
-// DELETE PAYMENT
 const deleteContractorPayment = async (id) => {
 
     const result = await pool.query(
