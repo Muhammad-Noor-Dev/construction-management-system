@@ -113,8 +113,7 @@ const updateAssignment = async (id, data) => {
         employeeId,
         siteId,
         startDate,
-        endDate,
-        dailyRateOverride
+        endDate
     } = data;
 
 
@@ -172,8 +171,7 @@ const updateAssignment = async (id, data) => {
             employeeId,
             siteId,
             startDate,
-            endDate,
-            dailyRateOverride
+            endDate
         }
     );
 };
