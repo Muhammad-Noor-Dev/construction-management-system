@@ -3,7 +3,7 @@ import Login from './components/Login';
 import Sidebar from './components/Sidebar';
 import Topbar from './components/Topbar';
 import Dashboard from './pages/Dashboard';
-import BusinessWorkspace from './pages/BusinessWorkspace';
+import WorkspaceRouter from './pages/workspaces/WorkspaceRouter';
 import React from 'react';
 
 class WorkspaceErrorBoundary extends React.Component {
@@ -79,7 +79,7 @@ export default function App() {
   return <div className="app">
     <Sidebar active={active} setActive={k => go(k)} user={user} onLogout={logout} collapsed={collapsed} setCollapsed={setCollapsed} />
     <main className="main">
-      <Topbar title={title} token={token} onRefresh={() => window.location.reload()} search={search} setSearch={setSearch} onNavigate={k => go(k)} />{active === 'dashboard' ? <Dashboard token={token} user={user} setActive={go} /> : <WorkspaceErrorBoundary key={active}><BusinessWorkspace root={active} routeIds={route.ids} routeStack={route.stack} token={token} user={user} search={search} onNavigate={go} /></WorkspaceErrorBoundary>}<footer>HR Builders CMS • Connected to <b>{import.meta.env.VITE_API_URL || 'http://localhost:5000/api'}</b>
+      <Topbar title={title} token={token} onRefresh={() => window.location.reload()} search={search} setSearch={setSearch} onNavigate={k => go(k)} />{active === 'dashboard' ? <Dashboard token={token} user={user} setActive={go} /> : <WorkspaceErrorBoundary key={active}><WorkspaceRouter root={active} routeIds={route.ids} routeStack={route.stack} token={token} user={user} search={search} onNavigate={go} /></WorkspaceErrorBoundary>}<footer>HR Builders CMS • Connected to <b>{import.meta.env.VITE_API_URL || 'http://localhost:5000/api'}</b>
       </footer>
     </main>
   </div>
