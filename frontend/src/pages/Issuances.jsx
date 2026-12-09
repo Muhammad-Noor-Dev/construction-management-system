@@ -4,7 +4,6 @@ import { api, unwrap, nice } from '../lib/api';
 import { hasPermission } from '../config/modules';
 import { cents, money, pct, normalizeCnicInput, isValidPakistaniCnic, isValidPakistaniPhone, today, Field, Modal, Stat, Progress, Card, ViewToggle, WorkspaceHeader, useRows, Section } from '../components/WorkspaceUI';
 import { useModuleState } from '../components/WorkspaceUI';
-import { MaterialRequestForm } from './RequestsForms';
 export function MaterialRequestsHome({ token, user, notify }) {
   const requests = useRows('/material-issuance-requests', token);
   const itemsState = useRows('/material-issuance-items', token);
@@ -47,7 +46,6 @@ export default function IssuancesPage({ root = 'issuances', routeIds = [], route
   let content = <MaterialRequestsHome {...common} />;
   const close = () => setModal(null);
   return <>{content}
-    {modal?.type === 'materialRequest' && <MaterialRequestForm modal={modal} close={close} token={token} notify={notify} />}
     {toast && <div className="biz-toast" role="alert" aria-live="assertive">{toast}</div>}
   </>;
 }

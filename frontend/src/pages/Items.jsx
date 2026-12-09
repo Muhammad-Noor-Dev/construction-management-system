@@ -4,7 +4,6 @@ import { api, unwrap, nice } from '../lib/api';
 import { hasPermission } from '../config/modules';
 import { cents, money, pct, normalizeCnicInput, isValidPakistaniCnic, isValidPakistaniPhone, today, Field, Modal, Stat, Progress, Card, ViewToggle, WorkspaceHeader, useRows, Section } from '../components/WorkspaceUI';
 import { ItemForm, CategoryForm } from './InventoryForms';
-import { MaterialRequestForm } from './RequestsForms';
 
 import { useModuleState } from '../components/WorkspaceUI';
 export function InventoryHome({ token, user, search, open, setModal, notify }) {
@@ -100,7 +99,6 @@ export default function InventoryPage({ root = 'inventory', routeIds = [], route
  return <>{content}
   {modal?.type === 'item' && <ItemForm modal={modal} close={close} token={token} notify={notify} />}
   {modal?.type === 'category' && <CategoryForm modal={modal} close={close} token={token} notify={notify} />}
-  {modal?.type === 'materialRequest' && <MaterialRequestForm modal={modal} close={close} token={token} notify={notify} />}
   {toast && <div className="biz-toast" role="alert" aria-live="assertive">{toast}</div>}
  </>;
 }

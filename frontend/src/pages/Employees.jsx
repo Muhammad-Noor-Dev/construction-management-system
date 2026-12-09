@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, ArrowRight, ArrowUpRight, Building2, CalendarDays, CheckCircle2, ChevronRight, CircleDollarSign, Edit3, HardHat, MapPin, Package, Plus, Settings, Star, Truck, Users, X, Save, ClipboardList, AlertTriangle, RefreshCw, UserRound, ShieldCheck, FileText, Search, Check, Ban, RotateCcw, Eye, Pencil, Trash2, Download, Upload, Wallet, Receipt, Clock, Wrench, Boxes, Layers, Warehouse, UserCheck, UserX, Info, Lock, KeyRound } from 'lucide-react';
 import { api, unwrap, nice } from '../lib/api';
 import { hasPermission } from '../config/modules';
-import { cents, money, pct, normalizeCnicInput, isValidPakistaniCnic, isValidPakistaniPhone, today, Field, Modal, Stat, Progress, Card, ViewToggle, WorkspaceHeader, useRows, Section } from '../components/WorkspaceUI';
+import { cents, money, pct, normalizeCnicInput, isValidPakistaniCnic, isValidPakistaniPhone, today, Field, Modal, Stat, Progress, Card, ViewToggle, WorkspaceHeader, useRows, Section, FormButton } from '../components/WorkspaceUI';
 import { useModuleState } from '../components/WorkspaceUI';
 import { EmployeeForm, EmployeeAssignmentForm } from './WorkforceForms';
 
@@ -61,7 +61,8 @@ export default function WorkforcePage({ root = 'workforce', routeIds = [], route
   let content = current.type === 'employee' ? <EmployeeDetail {...common} id={current.id} /> : <WorkforceHome {...common} />;
   const close = () => setModal(null);
   return <>{content}
-    {modal?.type === 'employee' && <EmployeeForm modal={modal} close={close} token={token} notify={notify} user={user} />}
+    {modal?.type === 'notice' && <Modal title="Action failed" onClose={close} actions={<FormButton primary onClick={close}>Close</FormButton>}><div className="error">{modal.message}</div></Modal>}
+  {modal?.type === 'employee' && <EmployeeForm modal={modal} close={close} token={token} notify={notify} user={user} />}
     {modal?.type === 'employeeAssignment' && <EmployeeAssignmentForm modal={modal} close={close} token={token} notify={notify} />}
     {toast && <div className="biz-toast" role="alert" aria-live="assertive">{toast}</div>}
   </>;

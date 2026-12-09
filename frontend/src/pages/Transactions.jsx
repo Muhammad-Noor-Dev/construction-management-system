@@ -4,7 +4,7 @@ import { api, unwrap, nice } from '../lib/api';
 import { hasPermission } from '../config/modules';
 import { cents, money, pct, normalizeCnicInput, isValidPakistaniCnic, isValidPakistaniPhone, today, Field, Modal, Stat, Progress, Card, ViewToggle, WorkspaceHeader, useRows, Section } from '../components/WorkspaceUI';
 import { useModuleState } from '../components/WorkspaceUI';
-import { InvoiceForm, ClientPaymentForm, ContractorPaymentForm } from './FinanceForms';
+import { ClientPaymentForm, ContractorPaymentForm } from './FinanceForms';
 export function FinanceHome({ token, user, open, setModal }) {
   const cp = useRows('/client-payments', token);
   const kp = useRows('/contractor-payments', token);
@@ -47,7 +47,6 @@ export default function FinancePage({ root = 'finance', routeIds = [], routeStac
   let content = <FinanceHome {...common} />;
   const close = () => setModal(null);
   return <>{content}
-    {modal?.type === 'invoice' && <InvoiceForm modal={modal} close={close} token={token} notify={notify} />}
     {modal?.type === 'clientPayment' && <ClientPaymentForm modal={modal} close={close} token={token} notify={notify} setModal={setModal} />}
     {modal?.type === 'contractorPayment' && <ContractorPaymentForm modal={modal} close={close} token={token} notify={notify} />}
     {toast && <div className="biz-toast" role="alert" aria-live="assertive">{toast}</div>}
