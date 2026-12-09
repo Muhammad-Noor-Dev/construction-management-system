@@ -2,20 +2,9 @@ import { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, ArrowRight, ArrowUpRight, Building2, CalendarDays, CheckCircle2, ChevronRight, CircleDollarSign, Edit3, HardHat, MapPin, Package, Plus, Settings, Star, Truck, Users, X, Save, ClipboardList, AlertTriangle, RefreshCw, UserRound, ShieldCheck, FileText, Search, Check, Ban, RotateCcw, Eye, Pencil, Trash2, Download, Upload, Wallet, Receipt, Clock, Wrench, Boxes, Layers, Warehouse, UserCheck, UserX, Info, Lock, KeyRound } from 'lucide-react';
 import { api, unwrap, nice } from '../../lib/api';
 import { hasPermission } from '../../config/modules';
-import { cents, money, pct, normalizeCnicInput, isValidPakistaniCnic, isValidPakistaniPhone, today, Field, Modal, Stat, Progress, Card, ViewToggle, WorkspaceHeader, useRows, Section } from './shared';
+import { cents, money, pct, normalizeCnicInput, isValidPakistaniCnic, isValidPakistaniPhone, today, Field, Modal, Stat, Progress, Card, ViewToggle, WorkspaceHeader, useRows, Section, FormButton } from './shared';
 import { ProjectModal } from './ProjectsWorkspace';
 import { SystemSettingForm } from './AdminWorkspace';
-export function FormButton({ onClick, children, primary = false }) {
-  return <button type="button" className={primary ? 'primary' : 'secondary'} onClick={event => {
-    if (primary) {
-      const modal = event.currentTarget.closest('.biz-modal');
-      const invalid = [...(modal?.querySelectorAll('input,select,textarea') || [])].find(field => field.required && !field.disabled && !field.checkValidity());
-      if (invalid) { invalid.reportValidity(); invalid.focus(); return; }
-    }
-    onClick?.();
-  }}>{children}</button>;
-}
-
 export function ModalRouter({ token, user, modal, setModal, notify }) {
   if (!modal) return null;
   const close = () => setModal(null);

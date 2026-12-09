@@ -122,3 +122,14 @@ export function Section({ title, eyebrow, action, children }) {
         <h3>{title}</h3>
       </div>{action}</div>{children}</section>;
 }
+
+export function FormButton({ onClick, children, primary = false }) {
+  return <button type="button" className={primary ? 'primary' : 'secondary'} onClick={event => {
+    if (primary) {
+      const modal = event.currentTarget.closest('.biz-modal');
+      const invalid = [...(modal?.querySelectorAll('input,select,textarea') || [])].find(field => field.required && !field.disabled && !field.checkValidity());
+      if (invalid) { invalid.reportValidity(); invalid.focus(); return; }
+    }
+    onClick?.();
+  }}>{children}</button>;
+}
