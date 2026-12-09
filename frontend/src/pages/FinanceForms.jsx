@@ -130,7 +130,7 @@ export function ContractorPaymentForm({ modal, close, token, notify }) {
       <span>Site</span>
       <b>{assignment.site_name || '—'}</b>
     </div> : <Field label="Project">
-      <select value={f.projectId} onChange={e => setF({ ...f, projectId: e.target.value, amount: '' })} disabled={!f.contractorId}>
+      <select value={f.projectId} onChange={e => setF({ ...f, projectId: e.target.value, amount: '' })} disabled={!f.clientId}>
         <option value="">Select project assignment</option>{assignmentRows.map(a => <option key={a.id} value={a.project_id}>{a.project_name} • {a.site_name}</option>)}</select>
     </Field>}
     <Field label="Amount (PKR)">
