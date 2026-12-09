@@ -93,21 +93,6 @@ export function ItemDetail({ token, user, id, back, setModal }) {
 }
 
 export default function InventoryPage({ root = 'inventory', routeIds = [], routeStack = null, token, user, search, onNavigate }) {
-  const { current, open, back, modal, setModal, toast, notify } = useModuleState(root, routeIds, routeStack, onNavigate);
-  const common = { token, user, search, open, back, modal, setModal, notify, root, onNavigate };
-  let content = current.type === 'warehouse' ? <WarehouseDetail {...common} id={current.id} /> : current.type === 'item' ? <ItemDetail {...common} id={current.id} /> : current.type === 'warehouses' ? <WarehousesHome {...common} /> : <InventoryHome {...common} />;
-  const close = () => setModal(null);
-  return <>{content}
-    {modal?.type === 'warehouse' && <WarehouseForm modal={modal} close={close} token={token} notify={notify} />}
-    {modal?.type === 'item' && <ItemForm modal={modal} close={close} token={token} notify={notify} />}
-    {modal?.type === 'category' && <CategoryForm modal={modal} close={close} token={token} notify={notify} />}
-    {modal?.type === 'stockReceive' && <StockForm modal={modal} close={close} token={token} notify={notify} mode="receive" />}
-    {modal?.type === 'stockAdjustment' && <StockForm modal={modal} close={close} token={token} notify={notify} mode={modal.mode} />}
-    {modal?.type === 'materialRequest' && <MaterialRequestForm modal={modal} close={close} token={token} notify={notify} />}
-    {toast && <div className="biz-toast" role="alert" aria-live="assertive">{toast}</div>}
-  </>;
-}
-export default function InventoryPage({ root = 'inventory', routeIds = [], routeStack = null, token, user, search, onNavigate }) {
  const { current, open, back, modal, setModal, toast, notify } = useModuleState(root, routeIds, routeStack, onNavigate);
  const common = { token, user, search, open, back, modal, setModal, notify, root, onNavigate };
  const content = current.type === 'item' ? <ItemDetail {...common} id={current.id} /> : <InventoryHome {...common} />;

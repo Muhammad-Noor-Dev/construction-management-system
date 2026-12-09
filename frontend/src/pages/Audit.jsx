@@ -88,17 +88,6 @@ export function AuditHome({ token, user, search = '' }) {
   </div>;
 }
 
-export default function AdminPage({ root = 'admin', routeIds = [], routeStack = null, token, user, search, onNavigate }) {
-  const { current, open, back, modal, setModal, toast, notify } = useModuleState(root, routeIds, routeStack, onNavigate);
-  const common = { token, user, search, open, back, modal, setModal, notify, root, onNavigate };
-  let content = root === 'settings' ? <SettingsHome {...common} /> : root === 'audit' ? <AuditHome {...common} /> : <GenericHome {...common} title="Administration" icon={Users} endpoint="/users" />;
-  const close = () => setModal(null);
-  return <>{content}
-    {modal?.type === 'userAccount' && <UserAccountForm modal={modal} close={close} token={token} notify={notify} />}
-    {modal?.type === 'systemSetting' && <SystemSettingForm modal={modal} close={close} token={token} notify={notify} />}
-    {toast && <div className="biz-toast" role="alert" aria-live="assertive">{toast}</div>}
-  </>;
-}
 export default function AuditPage({ root = 'audit', routeIds = [], routeStack = null, token, user, search, onNavigate }) {
  const { current, open, back, modal, setModal, toast, notify } = useModuleState(root, routeIds, routeStack, onNavigate);
  const content = <AuditHome token={token} user={user} search={search} />;
