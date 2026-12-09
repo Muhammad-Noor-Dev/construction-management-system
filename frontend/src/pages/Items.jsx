@@ -5,7 +5,7 @@ import { hasPermission } from '../config/modules';
 import { cents, money, pct, normalizeCnicInput, isValidPakistaniCnic, isValidPakistaniPhone, today, Field, Modal, Stat, Progress, Card, ViewToggle, WorkspaceHeader, useRows, Section } from '../components/WorkspaceUI';
 import { ItemForm, CategoryForm } from './InventoryForms';
 import { MaterialRequestForm } from './RequestsForms';
-import { MaterialRequestForm } from './RequestsForms';
+
 import { useModuleState } from '../components/WorkspaceUI';
 export function InventoryHome({ token, user, search, open, setModal, notify }) {
   const [viewMode, setViewMode] = useState('grid');

@@ -5,7 +5,7 @@ import { hasPermission } from '../config/modules';
 import { cents, money, pct, normalizeCnicInput, isValidPakistaniCnic, isValidPakistaniPhone, today, Field, Modal, Stat, Progress, Card, ViewToggle, WorkspaceHeader, useRows, Section } from '../components/WorkspaceUI';
 import { WarehouseForm, StockForm } from './WarehousesForms';
 import { MaterialRequestForm } from './RequestsForms';
-import { MaterialRequestForm } from './RequestsForms';
+
 import { useModuleState } from '../components/WorkspaceUI';
 export function WarehousesHome({ token, user, search, open, setModal }) {
   const [viewMode, setViewMode] = useState('grid');
