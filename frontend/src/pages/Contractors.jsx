@@ -1,90 +1,67 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Eye, FileText, Pencil, Plus, RefreshCw, ShieldCheck, Trash2 } from 'lucide-react';
-import { api, nice } from '../lib/api';
-import { modules, hasPermission, roleLabel } from '../config/modules';
-import Modal from '../components/Modal';
-import Empty from '../components/Empty';
-export default function Contractors({ token, user, search = '' }) {
-  const module = modules.find(item => item.key === 'contractors');
-  const [rows, setRows] = useState([]), [loading, setLoading] = useState(true), [error, setError] = useState(''), [modal, setModal] = useState(null), [form, setForm] = useState({}), [saving, setSaving] = useState(false);
-  const canRead = hasPermission(user, module.key, 'read'), canWrite = !module.readOnly && hasPermission(user, module.key, 'write');
-  async function load() {
-    setLoading(true);
-    try {
-      const r = await api(module.base, { token });
-      const d = r?.data ?? r ?? [];
-      setRows(Array.isArray(d) ? d : (d?.rows || d?.items || d?.records || []));
-      setError('')
-    } catch (e) { setError(e.message) } finally { setLoading(false) }
-  }
-  useEffect(() => { load() }, [module.key, token]);
-  const filtered = useMemo(() => rows.filter(r => JSON.stringify(r).toLowerCase().includes(search.toLowerCase())), [rows, search]);
-  const cols = useMemo(() => {
-    if (!rows.length) return module.fields.slice(0, 6).map(x => x[0]);
-    const preferred = module.fields.map(x => x[0]).filter(k => rows.some(r => r[k] !== undefined));
-    const extra = Object.keys(rows[0]).filter(k => !preferred.includes(k) && !['password_hash'].includes(k));
-    return [...preferred, ...extra].slice(0, 7)
-  }, [rows, module.fields]);
-  function openCreate() {
-    setForm(Object.fromEntries(module.fields.map(f => [f[0], f[3]?.[0] || ''])));
-    setModal({ mode: 'create' })
-  }
-  function openEdit(row) {
-    setForm(Object.fromEntries(module.fields.map(f => [f[0], row[f[0]] ?? ''])));
-    setModal({ mode: 'edit', id: row.id })
-  }
-  async function save() {
-    setSaving(true);
-    try {
-      const payload = { ...form };
-      module.fields.forEach(([k, , type]) => { if (payload[k] === '') delete payload[k]; else if (type === 'number') payload[k] = Number(payload[k]); else if (type === 'checkbox') payload[k] = Boolean(payload[k]) });
-      await api(modal.mode === 'edit' ? `${module.base}/${modal.id}` : module.base, { method: modal.mode === 'edit' ? 'PUT' : 'POST', body: payload, token });
-      setModal(null);
-      await load()
-    } catch (e) { setError(e.message) } finally { setSaving(false) }
-  }
-  async function remove(id) {
-    if (!confirm('Delete this record?')) return;
-    try {
-      await api(`${module.base}/${id}`, { method: 'DELETE', token });
-      await load()
-    } catch (e) { setError(e.message) }
-  }
-  if (!canRead) return <div className="page">
-    <div className="access-denied">
-      <ShieldCheck size={42} />
-      <h2>Access restricted</h2>
-      <p>Your <b>{roleLabel(user)}</b> role does not have access to {module.label.toLowerCase()}.</p>
+import { ArrowLeft, ArrowRight, ArrowUpRight, Building2, CalendarDays, CheckCircle2, ChevronRight, CircleDollarSign, Edit3, HardHat, MapPin, Package, Plus, Settings, Star, Truck, Users, X, Save, ClipboardList, AlertTriangle, RefreshCw, UserRound, ShieldCheck, FileText, Search, Check, Ban, RotateCcw, Eye, Pencil, Trash2, Download, Upload, Wallet, Receipt, Clock, Wrench, Boxes, Layers, Warehouse, UserCheck, UserX, Info, Lock, KeyRound } from 'lucide-react';
+import { api, unwrap, nice } from '../lib/api';
+import { hasPermission } from '../config/modules';
+import { cents, money, pct, normalizeCnicInput, isValidPakistaniCnic, isValidPakistaniPhone, today, Field, Modal, Stat, Progress, Card, ViewToggle, WorkspaceHeader, useRows, Section } from '../components/WorkspaceUI';
+import { useModuleState } from '../components/WorkspaceUI';
+import { ContractorForm, RatingForm } from './ContractorsForms';
+import { ContractorAssignmentForm } from './ProjectsForms';
+import { ContractorPaymentForm } from './FinanceForms';
+export function ContractorsHome({ token, user, search, open, setModal }) {
+  const [viewMode, setViewMode] = useState('grid');
+  const { rows, loading, error, reload } = useRows('/contractors', token);
+  const list = rows.filter(x => JSON.stringify(x).toLowerCase().includes(search.toLowerCase()));
+  return <div className="page biz-page">
+    <WorkspaceHeader eyebrow="CONTRACTOR MANAGEMENT" title="Contractors" action={<div className="head-actions"><ViewToggle value={viewMode} onChange={setViewMode} />{hasPermission(user, 'contractors', 'write') && <button className="primary" onClick={() => setModal({ type: 'contractor', reload })}>
+      <Plus size={16} /> New contractor</button>}</div>}>
+      <p className="muted">Open a contractor once. Their assignments, payable amount, payments, ratings and activity are inside the profile.</p>
+    </WorkspaceHeader>{error && <div className="error">{error}</div>}{loading ? <div className="loading">Loading contractors…</div> : <div className={viewMode === 'grid' ? 'biz-grid' : 'biz-list'}>{list.map(c => <Card key={c.id} icon={HardHat} title={c.name} subtitle={c.specialization || 'General contractor'} meta={[c.phone || 'No phone', c.email || 'No email']} onClick={() => open('contractor', c.id)} actions={hasPermission(user, 'contractors', 'write') ? <button className="secondary small-btn" onClick={() => setModal({ type: 'contractor', contractor: c, reload })}>Edit</button> : null} />)}</div>}{!loading && !list.length && <div className="inline-empty">No contractors found.</div>}</div>
+}
+
+export function ContractorDetail({ token, user, id, back, open, setModal, notify }) {
+  const [assignmentViewMode, setAssignmentViewMode] = useState('grid');
+  const statementState = useRows(`/completion/contractors/${id}/statement`, token);
+  const c = statementState.data?.id ? statementState.data : null;
+  const projects = useRows('/projects', token).rows;
+  const contractorPaymentsState = useRows('/contractor-payments', token);
+  const contractorPayments = contractorPaymentsState.rows.filter(payment => Number(payment.contractor_id) === Number(id));
+  const ratingsState = useRows('/contractor-ratings', token);
+  const ratings = ratingsState.rows.filter(rating => Number(rating.contractor_id) === Number(id));
+  const canPay = hasPermission(user, 'contractor-payments', 'write');
+  const canAssign = hasPermission(user, 'project-contractors', 'write');
+  return <div className="page biz-page">
+    <WorkspaceHeader back={back} eyebrow="CONTRACTOR PROFILE" title={c?.name || 'Contractor'} action={hasPermission(user, 'contractors', 'write') && c && <button className="secondary" onClick={() => setModal({ type: 'contractor', contractor: c, reload: statementState.reload })}><Edit3 size={15}/> Edit contractor</button>}>
+      <p className="muted">Assignments, finance and ratings are organized separately.</p>
+    </WorkspaceHeader>
+    <div className="stats-grid biz-stats">
+      <Stat label="Total payable" value={money(c?.total_payable)} />
+      <Stat label="Paid" value={money(c?.total_paid)} tone="success" />
+      <Stat label="Outstanding" value={money(c?.outstanding)} tone={Number(c?.outstanding) > 0 ? 'danger' : 'success'} />
+      <Stat label="Specialization" value={c?.specialization || '—'} />
     </div>
-  </div>;
-  return <div className="page">
-    <div className="page-head">
-      <div>
-        <span className="eyebrow">{module.key.replaceAll('-', ' ').toUpperCase()}</span>
-        <h2>{module.label}</h2>
-        <p className="muted">Manage {module.label.toLowerCase()} connected to the CMS backend.</p>
-      </div>{canWrite && <button className="primary" onClick={openCreate}>
-        <Plus size={18} /> Add {module.label.replace(/s$/, '')}</button>}</div>{error && <div className="error">{error}</div>}<div className="panel table-panel">
-      <div className="table-tools">
-        <div className="result-count">{filtered.length} records</div>
-        <button className="secondary" onClick={load}>
-          <RefreshCw size={16} /> Refresh</button>
-      </div>{loading ? <div className="loading">Loading records…</div> : filtered.length ? <div className="table-wrap">
-        <table>
-          <thead>
-            <tr>{cols.map(c => <th key={c}>{c.replaceAll('_', ' ')}</th>)}{(canWrite || !module.readOnly) && <th>Actions</th>}</tr>
-          </thead>
-          <tbody>{filtered.map((r, i) => <tr key={r.id || i}>{cols.map(c => <td key={c}>{nice(r[c])}</td>)}{(canWrite || !module.readOnly) && <td>
-            <div className="row-actions">
-              <button className="icon-btn small">
-                <Eye size={15} />
-              </button>{canWrite && module.noEdit !== true && <button className="icon-btn small" onClick={() => openEdit(r)}>
-                <Pencil size={15} />
-              </button>}{canWrite && !module.noEdit && r.id && <button className="icon-btn small danger" onClick={() => remove(r.id)}>
-                <Trash2 size={15} />
-              </button>}</div>
-          </td>}</tr>)}</tbody>
-        </table>
-      </div> : <Empty icon={FileText} text="No records found. Add the first record to get started." />}</div>{modal && <Modal title={`${modal.mode === 'edit' ? 'Edit' : 'Add'} ${module.label}`} onClose={() => setModal(null)} onSave={save} saving={saving}>{module.fields.map(([key, label, type, opts]) => <label key={key} className={type === 'textarea' ? 'full-field' : ''}>{label}{type === 'textarea' ? <textarea value={form[key] ?? ''} onChange={e => setForm({ ...form, [key]: e.target.value })} rows="3" /> : type === 'select' ? <select value={form[key] ?? ''} onChange={e => setForm({ ...form, [key]: e.target.value })}>
-        <option value="">Select…</option>{opts.map(o => <option key={o}>{o}</option>)}</select> : type === 'checkbox' ? <input type="checkbox" checked={!!form[key]} onChange={e => setForm({ ...form, [key]: e.target.checked })} /> : <input type={type} value={form[key] ?? ''} onChange={e => setForm({ ...form, [key]: e.target.value })} />}</label>)}</Modal>}</div>
+    <Section title="Assignments" eyebrow="PROJECT / SITE" action={<div className="head-actions"><ViewToggle value={assignmentViewMode} onChange={setAssignmentViewMode} />{canAssign && <button className="secondary small-btn" onClick={() => setModal({ type: 'contractorAssignment', contractorId: id, projects, reload: statementState.reload, token, notify })}>
+      <Plus size={14} /> Assign</button>}</div>}>{(c?.assignments || []).length ? <div className={assignmentViewMode === 'grid' ? 'biz-grid compact-grid' : 'biz-list'}>{c.assignments.map(a => <Card key={a.id} icon={MapPin} title={a.site_name} subtitle={a.project_name} meta={[money(a.payable_amount), 'start ' + a.start_date]} onClick={() => open('project', a.project_id)} />)}</div> : <div className="inline-empty">No assignments yet.</div>}</Section>
+    <Section title="Ratings" eyebrow="PERFORMANCE" action={canAssign && <button className="secondary small-btn" onClick={() => setModal({ type: 'rating', contractorId: id, projects, token, notify, onSaved: ratingsState.reload })}>
+      <Star size={14} /> Rate contractor</button>}>
+      {ratings.length ? <div className="biz-table"><table><thead><tr><th>Project</th><th>Rating</th><th>Comment</th><th>Date</th></tr></thead><tbody>{ratings.map(rating=><tr key={rating.id}><td>{rating.project_name || projects.find(p=>Number(p.id)===Number(rating.project_id))?.name || '—'}</td><td>{rating.rating} / 5</td><td>{rating.comment || '—'}</td><td>{String(rating.created_at || '').slice(0,10) || '—'}</td></tr>)}</tbody></table></div> : <div className="inline-empty">No ratings recorded yet. Rate the contractor against a project assignment.</div>}
+    </Section>
+    <Section title="Payments" eyebrow="ACCOUNT" action={canPay && <button className="secondary small-btn" onClick={() => setModal({ type: 'contractorPayment', contractorId: id, assignment: null, projects, token, notify, onPaid: async () => { await statementState.reload(); await contractorPaymentsState.reload(); } })}>
+      <CircleDollarSign size={14} /> Record payment</button>}>
+      {contractorPayments.length ? <div className="biz-table"><table><thead><tr><th>Date</th><th>Project</th><th>Amount</th><th>Method</th><th>Reference</th></tr></thead><tbody>{contractorPayments.map(payment=><tr key={payment.id}><td>{String(payment.payment_date || payment.paymentDate || '').slice(0,10) || '—'}</td><td>{payment.project_name || projects.find(p=>Number(p.id)===Number(payment.project_id))?.name || '—'}</td><td>{money(payment.amount)}</td><td>{payment.payment_method || payment.paymentMethod || '—'}</td><td>{payment.reference || '—'}</td></tr>)}</tbody></table></div> : <div className="inline-empty">No contractor payments recorded yet.</div>}
+    </Section>
+  </div>
+}
+
+export default function ContractorsPage({ root = 'contractors', routeIds = [], routeStack = null, token, user, search, onNavigate }) {
+  const { current, open, back, modal, setModal, toast, notify } = useModuleState(root, routeIds, routeStack, onNavigate);
+  const common = { token, user, search, open, back, modal, setModal, notify, root, onNavigate };
+  let content = current.type === 'contractor' ? <ContractorDetail {...common} id={current.id} /> : <ContractorsHome {...common} />;
+  const close = () => setModal(null);
+  return <>{content}
+    {modal?.type === 'contractor' && <ContractorForm modal={modal} close={close} token={token} notify={notify} />}
+    {modal?.type === 'rating' && <RatingForm modal={modal} close={close} token={token} notify={notify} />}
+    {modal?.type === 'contractorAssignment' && <ContractorAssignmentForm modal={modal} close={close} token={token} notify={notify} />}
+    {modal?.type === 'contractorPayment' && <ContractorPaymentForm modal={modal} close={close} token={token} notify={notify} />}
+    {toast && <div className="biz-toast" role="alert" aria-live="assertive">{toast}</div>}
+  </>;
 }

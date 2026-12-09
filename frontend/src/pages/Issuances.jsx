@@ -1,90 +1,53 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Eye, FileText, Pencil, Plus, RefreshCw, ShieldCheck, Trash2 } from 'lucide-react';
-import { api, nice } from '../lib/api';
-import { modules, hasPermission, roleLabel } from '../config/modules';
-import Modal from '../components/Modal';
-import Empty from '../components/Empty';
-export default function Issuances({ token, user, search = '' }) {
-  const module = modules.find(item => item.key === 'issuances');
-  const [rows, setRows] = useState([]), [loading, setLoading] = useState(true), [error, setError] = useState(''), [modal, setModal] = useState(null), [form, setForm] = useState({}), [saving, setSaving] = useState(false);
-  const canRead = hasPermission(user, module.key, 'read'), canWrite = !module.readOnly && hasPermission(user, module.key, 'write');
-  async function load() {
-    setLoading(true);
+import { ArrowLeft, ArrowRight, ArrowUpRight, Building2, CalendarDays, CheckCircle2, ChevronRight, CircleDollarSign, Edit3, HardHat, MapPin, Package, Plus, Settings, Star, Truck, Users, X, Save, ClipboardList, AlertTriangle, RefreshCw, UserRound, ShieldCheck, FileText, Search, Check, Ban, RotateCcw, Eye, Pencil, Trash2, Download, Upload, Wallet, Receipt, Clock, Wrench, Boxes, Layers, Warehouse, UserCheck, UserX, Info, Lock, KeyRound } from 'lucide-react';
+import { api, unwrap, nice } from '../lib/api';
+import { hasPermission } from '../config/modules';
+import { cents, money, pct, normalizeCnicInput, isValidPakistaniCnic, isValidPakistaniPhone, today, Field, Modal, Stat, Progress, Card, ViewToggle, WorkspaceHeader, useRows, Section } from '../components/WorkspaceUI';
+import { useModuleState } from '../components/WorkspaceUI';
+import { MaterialRequestForm } from './RequestsForms';
+export function MaterialRequestsHome({ token, user, notify }) {
+  const requests = useRows('/material-issuance-requests', token);
+  const itemsState = useRows('/material-issuance-items', token);
+  const [viewMode, setViewMode] = useState('list');
+  const [busy, setBusy] = useState(null);
+  const canApprove = user?.role === 'Admin' || user?.role === 'Store Manager';
+  const items = itemsState.rows;
+  async function review(request, action) {
+    const reason = action === 'reject' ? window.prompt('Enter a reason for rejecting this material request:') : '';
+    if (action === 'reject' && !reason?.trim()) return;
+    setBusy(request.id);
     try {
-      const r = await api(module.base, { token });
-      const d = r?.data ?? r ?? [];
-      setRows(Array.isArray(d) ? d : (d?.rows || d?.items || d?.records || []));
-      setError('')
-    } catch (e) { setError(e.message) } finally { setLoading(false) }
+      if (action === 'approve') await api(`/completion/issuances/${request.id}/approve`, { method: 'POST', token });
+      else await api(`/completion/issuances/${request.id}/reject`, { method: 'POST', token, body: { rejectionReason: reason.trim() } });
+      await Promise.all([requests.reload(), itemsState.reload()]);
+      notify(action === 'approve' ? 'Material request approved and stock issued.' : 'Material request rejected. Stock was not changed.');
+    } catch (e) { notify(`Request #${request.id} was not ${action === 'approve' ? 'approved' : 'rejected'}: ${e.message}`); }
+    finally { setBusy(null); }
   }
-  useEffect(() => { load() }, [module.key, token]);
-  const filtered = useMemo(() => rows.filter(r => JSON.stringify(r).toLowerCase().includes(search.toLowerCase())), [rows, search]);
-  const cols = useMemo(() => {
-    if (!rows.length) return module.fields.slice(0, 6).map(x => x[0]);
-    const preferred = module.fields.map(x => x[0]).filter(k => rows.some(r => r[k] !== undefined));
-    const extra = Object.keys(rows[0]).filter(k => !preferred.includes(k) && !['password_hash'].includes(k));
-    return [...preferred, ...extra].slice(0, 7)
-  }, [rows, module.fields]);
-  function openCreate() {
-    setForm(Object.fromEntries(module.fields.map(f => [f[0], f[3]?.[0] || ''])));
-    setModal({ mode: 'create' })
-  }
-  function openEdit(row) {
-    setForm(Object.fromEntries(module.fields.map(f => [f[0], row[f[0]] ?? ''])));
-    setModal({ mode: 'edit', id: row.id })
-  }
-  async function save() {
-    setSaving(true);
+  async function submitDraft(request) {
+    setBusy(request.id);
     try {
-      const payload = { ...form };
-      module.fields.forEach(([k, , type]) => { if (payload[k] === '') delete payload[k]; else if (type === 'number') payload[k] = Number(payload[k]); else if (type === 'checkbox') payload[k] = Boolean(payload[k]) });
-      await api(modal.mode === 'edit' ? `${module.base}/${modal.id}` : module.base, { method: modal.mode === 'edit' ? 'PUT' : 'POST', body: payload, token });
-      setModal(null);
-      await load()
-    } catch (e) { setError(e.message) } finally { setSaving(false) }
+      await api(`/material-issuance-requests/${request.id}/submit`, { method: 'PATCH', token });
+      await Promise.all([requests.reload(), itemsState.reload()]);
+      notify(`Request #${request.id} passed the stock check and was submitted for approval.`);
+    } catch (e) {
+      notify(`Request #${request.id} remains Draft: ${e.message}`);
+    } finally { setBusy(null); }
   }
-  async function remove(id) {
-    if (!confirm('Delete this record?')) return;
-    try {
-      await api(`${module.base}/${id}`, { method: 'DELETE', token });
-      await load()
-    } catch (e) { setError(e.message) }
-  }
-  if (!canRead) return <div className="page">
-    <div className="access-denied">
-      <ShieldCheck size={42} />
-      <h2>Access restricted</h2>
-      <p>Your <b>{roleLabel(user)}</b> role does not have access to {module.label.toLowerCase()}.</p>
-    </div>
+  const all = requests.rows;
+  return <div className="page biz-page"><WorkspaceHeader eyebrow="INVENTORY WORKFLOW" title="Material requests" action={<div className="head-actions"><ViewToggle value={viewMode} onChange={setViewMode}/><button className="secondary" onClick={() => Promise.all([requests.reload(),itemsState.reload()])}>Refresh</button></div>}><p className="muted">New requests remain Draft while items are added. Submission checks warehouse availability before placing the request in the Pending approval queue. Approval checks stock again, deducts it, and records the site issue; rejection leaves stock unchanged.</p></WorkspaceHeader>
+    {(requests.error || itemsState.error) && <div className="error">{requests.error || itemsState.error}</div>}
+    {requests.loading || itemsState.loading ? <div className="loading">Loading material requests…</div> : all.length ? <div className={viewMode === 'grid' ? 'biz-grid' : 'biz-list'}>{all.map(r=>{const lines=items.filter(x=>Number(x.request_id)===Number(r.id));return <Card key={r.id} icon={Package} title={`Request #${r.id}`} subtitle={`${r.site_name || `Site #${r.site_id}`} · ${r.warehouse_name || `Warehouse #${r.warehouse_id}`}`} meta={[r.status || 'Pending', `Requested by ${r.requester_name || 'staff'}`, ...lines.map(x=>`${x.item_name}: ${x.quantity} ${x.item_unit || 'units'}`), ...(r.rejection_reason ? [`Reason: ${r.rejection_reason}`] : [])]} actions={canApprove && r.status === 'Pending' ? <div className="action-row"><button className="secondary small-btn" disabled={busy===r.id} onClick={()=>review(r,'reject')}>Reject</button><button className="primary small-btn" disabled={busy===r.id || !lines.length} onClick={()=>review(r,'approve')}>{busy===r.id?'Processing…':'Approve & issue'}</button></div> : user?.role === 'Supervisor' && r.status === 'Draft' ? <button className="primary small-btn" disabled={busy===r.id || !lines.length} onClick={()=>submitDraft(r)}>{busy===r.id?'Checking stock…':'Submit for approval'}</button> : null}/>})}</div> : <div className="inline-empty">No material requests have been submitted yet. Create a request from a project site.</div>}
   </div>;
-  return <div className="page">
-    <div className="page-head">
-      <div>
-        <span className="eyebrow">{module.key.replaceAll('-', ' ').toUpperCase()}</span>
-        <h2>{module.label}</h2>
-        <p className="muted">Manage {module.label.toLowerCase()} connected to the CMS backend.</p>
-      </div>{canWrite && <button className="primary" onClick={openCreate}>
-        <Plus size={18} /> Add {module.label.replace(/s$/, '')}</button>}</div>{error && <div className="error">{error}</div>}<div className="panel table-panel">
-      <div className="table-tools">
-        <div className="result-count">{filtered.length} records</div>
-        <button className="secondary" onClick={load}>
-          <RefreshCw size={16} /> Refresh</button>
-      </div>{loading ? <div className="loading">Loading records…</div> : filtered.length ? <div className="table-wrap">
-        <table>
-          <thead>
-            <tr>{cols.map(c => <th key={c}>{c.replaceAll('_', ' ')}</th>)}{(canWrite || !module.readOnly) && <th>Actions</th>}</tr>
-          </thead>
-          <tbody>{filtered.map((r, i) => <tr key={r.id || i}>{cols.map(c => <td key={c}>{nice(r[c])}</td>)}{(canWrite || !module.readOnly) && <td>
-            <div className="row-actions">
-              <button className="icon-btn small">
-                <Eye size={15} />
-              </button>{canWrite && module.noEdit !== true && <button className="icon-btn small" onClick={() => openEdit(r)}>
-                <Pencil size={15} />
-              </button>}{canWrite && !module.noEdit && r.id && <button className="icon-btn small danger" onClick={() => remove(r.id)}>
-                <Trash2 size={15} />
-              </button>}</div>
-          </td>}</tr>)}</tbody>
-        </table>
-      </div> : <Empty icon={FileText} text="No records found. Add the first record to get started." />}</div>{modal && <Modal title={`${modal.mode === 'edit' ? 'Edit' : 'Add'} ${module.label}`} onClose={() => setModal(null)} onSave={save} saving={saving}>{module.fields.map(([key, label, type, opts]) => <label key={key} className={type === 'textarea' ? 'full-field' : ''}>{label}{type === 'textarea' ? <textarea value={form[key] ?? ''} onChange={e => setForm({ ...form, [key]: e.target.value })} rows="3" /> : type === 'select' ? <select value={form[key] ?? ''} onChange={e => setForm({ ...form, [key]: e.target.value })}>
-        <option value="">Select…</option>{opts.map(o => <option key={o}>{o}</option>)}</select> : type === 'checkbox' ? <input type="checkbox" checked={!!form[key]} onChange={e => setForm({ ...form, [key]: e.target.checked })} /> : <input type={type} value={form[key] ?? ''} onChange={e => setForm({ ...form, [key]: e.target.value })} />}</label>)}</Modal>}</div>
+}
+
+export default function IssuancesPage({ root = 'issuances', routeIds = [], routeStack = null, token, user, search, onNavigate }) {
+  const { current, open, back, modal, setModal, toast, notify } = useModuleState(root, routeIds, routeStack, onNavigate);
+  const common = { token, user, search, open, back, modal, setModal, notify, root, onNavigate };
+  let content = <MaterialRequestsHome {...common} />;
+  const close = () => setModal(null);
+  return <>{content}
+    {modal?.type === 'materialRequest' && <MaterialRequestForm modal={modal} close={close} token={token} notify={notify} />}
+    {toast && <div className="biz-toast" role="alert" aria-live="assertive">{toast}</div>}
+  </>;
 }

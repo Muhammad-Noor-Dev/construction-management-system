@@ -133,3 +133,34 @@ export function FormButton({ onClick, children, primary = false }) {
     onClick?.();
   }}>{children}</button>;
 }
+
+export function useModuleState(root, routeIds = [], routeStack = null, onNavigate) {
+  const [stack, setStack] = useState(() => Array.isArray(routeStack) && routeStack.length ? routeStack : []);
+  const [modal, setModal] = useState(null);
+  const [toast, setToast] = useState('');
+  const current = stack[stack.length - 1] || { type: root };
+  useEffect(() => {
+    if (Array.isArray(routeStack) && routeStack.length) { setStack(routeStack); return; }
+    if (!routeIds?.length) { setStack([]); return; }
+    const id = Number(routeIds[0]);
+    if (!Number.isInteger(id) || id <= 0) return;
+    const detailByRoot = { projects: 'project', clients: 'client', contractors: 'contractor', warehouses: 'warehouse', inventory: 'item' };
+    const detail = detailByRoot[root];
+    if (detail) setStack([{ type: detail, id }]);
+  }, [root, routeIds?.[0], routeStack]);
+  function open(type, id, data = null) {
+    const next = [...stack, { type, id, data }];
+    setStack(next);
+    onNavigate?.(root, next);
+  }
+  function back() {
+    const next = stack.slice(0, -1);
+    setStack(next);
+    onNavigate?.(root, next);
+  }
+  function notify(message) {
+    setToast(String(message || 'Something went wrong. Please try again.'));
+    setTimeout(() => setToast(''), 6500);
+  }
+  return { current, open, back, modal, setModal, toast, notify };
+}

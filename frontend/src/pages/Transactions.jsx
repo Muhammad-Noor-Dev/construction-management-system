@@ -1,90 +1,55 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Eye, FileText, Pencil, Plus, RefreshCw, ShieldCheck, Trash2 } from 'lucide-react';
-import { api, nice } from '../lib/api';
-import { modules, hasPermission, roleLabel } from '../config/modules';
-import Modal from '../components/Modal';
-import Empty from '../components/Empty';
-export default function Transactions({ token, user, search = '' }) {
-  const module = modules.find(item => item.key === 'transactions');
-  const [rows, setRows] = useState([]), [loading, setLoading] = useState(true), [error, setError] = useState(''), [modal, setModal] = useState(null), [form, setForm] = useState({}), [saving, setSaving] = useState(false);
-  const canRead = hasPermission(user, module.key, 'read'), canWrite = !module.readOnly && hasPermission(user, module.key, 'write');
-  async function load() {
-    setLoading(true);
-    try {
-      const r = await api(module.base, { token });
-      const d = r?.data ?? r ?? [];
-      setRows(Array.isArray(d) ? d : (d?.rows || d?.items || d?.records || []));
-      setError('')
-    } catch (e) { setError(e.message) } finally { setLoading(false) }
-  }
-  useEffect(() => { load() }, [module.key, token]);
-  const filtered = useMemo(() => rows.filter(r => JSON.stringify(r).toLowerCase().includes(search.toLowerCase())), [rows, search]);
-  const cols = useMemo(() => {
-    if (!rows.length) return module.fields.slice(0, 6).map(x => x[0]);
-    const preferred = module.fields.map(x => x[0]).filter(k => rows.some(r => r[k] !== undefined));
-    const extra = Object.keys(rows[0]).filter(k => !preferred.includes(k) && !['password_hash'].includes(k));
-    return [...preferred, ...extra].slice(0, 7)
-  }, [rows, module.fields]);
-  function openCreate() {
-    setForm(Object.fromEntries(module.fields.map(f => [f[0], f[3]?.[0] || ''])));
-    setModal({ mode: 'create' })
-  }
-  function openEdit(row) {
-    setForm(Object.fromEntries(module.fields.map(f => [f[0], row[f[0]] ?? ''])));
-    setModal({ mode: 'edit', id: row.id })
-  }
-  async function save() {
-    setSaving(true);
-    try {
-      const payload = { ...form };
-      module.fields.forEach(([k, , type]) => { if (payload[k] === '') delete payload[k]; else if (type === 'number') payload[k] = Number(payload[k]); else if (type === 'checkbox') payload[k] = Boolean(payload[k]) });
-      await api(modal.mode === 'edit' ? `${module.base}/${modal.id}` : module.base, { method: modal.mode === 'edit' ? 'PUT' : 'POST', body: payload, token });
-      setModal(null);
-      await load()
-    } catch (e) { setError(e.message) } finally { setSaving(false) }
-  }
-  async function remove(id) {
-    if (!confirm('Delete this record?')) return;
-    try {
-      await api(`${module.base}/${id}`, { method: 'DELETE', token });
-      await load()
-    } catch (e) { setError(e.message) }
-  }
-  if (!canRead) return <div className="page">
-    <div className="access-denied">
-      <ShieldCheck size={42} />
-      <h2>Access restricted</h2>
-      <p>Your <b>{roleLabel(user)}</b> role does not have access to {module.label.toLowerCase()}.</p>
+import { ArrowLeft, ArrowRight, ArrowUpRight, Building2, CalendarDays, CheckCircle2, ChevronRight, CircleDollarSign, Edit3, HardHat, MapPin, Package, Plus, Settings, Star, Truck, Users, X, Save, ClipboardList, AlertTriangle, RefreshCw, UserRound, ShieldCheck, FileText, Search, Check, Ban, RotateCcw, Eye, Pencil, Trash2, Download, Upload, Wallet, Receipt, Clock, Wrench, Boxes, Layers, Warehouse, UserCheck, UserX, Info, Lock, KeyRound } from 'lucide-react';
+import { api, unwrap, nice } from '../lib/api';
+import { hasPermission } from '../config/modules';
+import { cents, money, pct, normalizeCnicInput, isValidPakistaniCnic, isValidPakistaniPhone, today, Field, Modal, Stat, Progress, Card, ViewToggle, WorkspaceHeader, useRows, Section } from '../components/WorkspaceUI';
+import { useModuleState } from '../components/WorkspaceUI';
+import { InvoiceForm, ClientPaymentForm, ContractorPaymentForm } from './FinanceForms';
+export function FinanceHome({ token, user, open, setModal }) {
+  const cp = useRows('/client-payments', token);
+  const kp = useRows('/contractor-payments', token);
+  const clients = useRows('/clients', token).rows;
+  const contractors = useRows('/contractors', token).rows;
+  return <div className="page biz-page">
+    <WorkspaceHeader eyebrow="FINANCE" title="Payments" action={<div className="head-actions">{hasPermission(user, 'client-payments', 'write') && <button className="primary" onClick={() => setModal({ type: 'clientPayment', token, onPaid: async () => { await cp.reload(); await kp.reload(); } })}><Plus size={16} /> Record client receipt</button>}{hasPermission(user, 'contractor-payments', 'write') && <button className="secondary" onClick={() => setModal({ type: 'contractorPayment', token, onPaid: async () => { await cp.reload(); await kp.reload(); } })}><Plus size={16} /> Record contractor payment</button>}</div>}>
+      <p className="muted">Finance is organized around the person/account, with project context shown on every payment.</p>
+    </WorkspaceHeader>
+    <div className="stats-grid biz-stats">
+      <Stat label="Client receipts" value={money(cp.rows.reduce((s, x) => s + Number(x.amount || 0), 0))} />
+      <Stat label="Contractor payments" value={money(kp.rows.reduce((s, x) => s + Number(x.amount || 0), 0))} />
     </div>
-  </div>;
-  return <div className="page">
-    <div className="page-head">
-      <div>
-        <span className="eyebrow">{module.key.replaceAll('-', ' ').toUpperCase()}</span>
-        <h2>{module.label}</h2>
-        <p className="muted">Manage {module.label.toLowerCase()} connected to the CMS backend.</p>
-      </div>{canWrite && <button className="primary" onClick={openCreate}>
-        <Plus size={18} /> Add {module.label.replace(/s$/, '')}</button>}</div>{error && <div className="error">{error}</div>}<div className="panel table-panel">
-      <div className="table-tools">
-        <div className="result-count">{filtered.length} records</div>
-        <button className="secondary" onClick={load}>
-          <RefreshCw size={16} /> Refresh</button>
-      </div>{loading ? <div className="loading">Loading records…</div> : filtered.length ? <div className="table-wrap">
-        <table>
-          <thead>
-            <tr>{cols.map(c => <th key={c}>{c.replaceAll('_', ' ')}</th>)}{(canWrite || !module.readOnly) && <th>Actions</th>}</tr>
-          </thead>
-          <tbody>{filtered.map((r, i) => <tr key={r.id || i}>{cols.map(c => <td key={c}>{nice(r[c])}</td>)}{(canWrite || !module.readOnly) && <td>
-            <div className="row-actions">
-              <button className="icon-btn small">
-                <Eye size={15} />
-              </button>{canWrite && module.noEdit !== true && <button className="icon-btn small" onClick={() => openEdit(r)}>
-                <Pencil size={15} />
-              </button>}{canWrite && !module.noEdit && r.id && <button className="icon-btn small danger" onClick={() => remove(r.id)}>
-                <Trash2 size={15} />
-              </button>}</div>
-          </td>}</tr>)}</tbody>
-        </table>
-      </div> : <Empty icon={FileText} text="No records found. Add the first record to get started." />}</div>{modal && <Modal title={`${modal.mode === 'edit' ? 'Edit' : 'Add'} ${module.label}`} onClose={() => setModal(null)} onSave={save} saving={saving}>{module.fields.map(([key, label, type, opts]) => <label key={key} className={type === 'textarea' ? 'full-field' : ''}>{label}{type === 'textarea' ? <textarea value={form[key] ?? ''} onChange={e => setForm({ ...form, [key]: e.target.value })} rows="3" /> : type === 'select' ? <select value={form[key] ?? ''} onChange={e => setForm({ ...form, [key]: e.target.value })}>
-        <option value="">Select…</option>{opts.map(o => <option key={o}>{o}</option>)}</select> : type === 'checkbox' ? <input type="checkbox" checked={!!form[key]} onChange={e => setForm({ ...form, [key]: e.target.checked })} /> : <input type={type} value={form[key] ?? ''} onChange={e => setForm({ ...form, [key]: e.target.value })} />}</label>)}</Modal>}</div>
+    <div className="two-col">
+      <Section title="Client receipts" eyebrow="MONEY IN">
+        <div className="stack-list">{cp.rows.slice(0, 20).map(x => <div className="list-row" key={x.id}>
+          <div>
+            <b>{x.client_name || clients.find(c => Number(c.id) === Number(x.client_id))?.name}</b>
+            <span>{x.project_name || 'Project'} • {x.invoice_reference}</span>
+          </div>
+          <strong>{money(x.amount)}</strong>
+        </div>)}</div>
+      </Section>
+      <Section title="Contractor payments" eyebrow="MONEY OUT">
+        <div className="stack-list">{kp.rows.slice(0, 20).map(x => <div className="list-row" key={x.id}>
+          <div>
+            <b>{x.contractor_name || contractors.find(c => Number(c.id) === Number(x.contractor_id))?.name}</b>
+            <span>{x.project_name || 'Project'} • {x.reference || 'No reference'}</span>
+          </div>
+          <strong>{money(x.amount)}</strong>
+        </div>)}</div>
+      </Section>
+    </div>
+  </div>
+}
+
+export default function FinancePage({ root = 'finance', routeIds = [], routeStack = null, token, user, search, onNavigate }) {
+  const { current, open, back, modal, setModal, toast, notify } = useModuleState(root, routeIds, routeStack, onNavigate);
+  const common = { token, user, search, open, back, modal, setModal, notify, root, onNavigate };
+  let content = <FinanceHome {...common} />;
+  const close = () => setModal(null);
+  return <>{content}
+    {modal?.type === 'invoice' && <InvoiceForm modal={modal} close={close} token={token} notify={notify} />}
+    {modal?.type === 'clientPayment' && <ClientPaymentForm modal={modal} close={close} token={token} notify={notify} setModal={setModal} />}
+    {modal?.type === 'contractorPayment' && <ContractorPaymentForm modal={modal} close={close} token={token} notify={notify} />}
+    {toast && <div className="biz-toast" role="alert" aria-live="assertive">{toast}</div>}
+  </>;
 }
