@@ -130,7 +130,7 @@ export function ContractorPaymentForm({ modal, close, token, notify }) {
       <span>Site</span>
       <b>{assignment.site_name || '—'}</b>
     </div> : <Field label="Project">
-      <select value={f.projectId} onChange={e => setF({ ...f, projectId: e.target.value, amount: '' })} disabled={!f.clientId}>
+      <select value={f.projectId} onChange={e => setF({ ...f, projectId: e.target.value, amount: '' })} disabled={!f.contractorId}>
         <option value="">Select project assignment</option>{assignmentRows.map(a => <option key={a.id} value={a.project_id}>{a.project_name} • {a.site_name}</option>)}</select>
     </Field>}
     <Field label="Amount (PKR)">
@@ -173,7 +173,7 @@ export function InvoiceForm({ modal, close, token, notify }) {
         <option value="">Select client</option>{clients.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
     </Field>
     <Field label="Project context">
-      <select value={f.projectId} onChange={e => setF({ ...f, projectId: e.target.value, amount: '' })} disabled={!f.contractorId}>
+      <select value={f.projectId} onChange={e => setF({ ...f, projectId: e.target.value, amount: '' })} disabled={!f.clientId}>
         <option value="">No specific project</option>{projects.filter(p => !f.clientId || Number(p.client_id) === Number(f.clientId)).map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
     </Field>
     <Field label="Invoice reference">
