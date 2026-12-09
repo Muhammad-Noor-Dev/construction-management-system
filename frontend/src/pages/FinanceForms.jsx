@@ -55,7 +55,7 @@ export function ClientPaymentForm({ modal, close, token, notify, setModal }) {
       <select value={f.invoiceReference} onChange={e => setF({ ...f, invoiceReference: e.target.value, amount: '' })} disabled={!clientId || loadingStatement || !invoices.length}>
         <option value="">{loadingStatement ? 'Loading invoices…' : !clientId ? 'Select a client first' : !invoices.length ? 'No unpaid invoices for this client' : 'Choose an outstanding invoice'}</option>{invoices.map(i => <option key={i.id} value={i.invoice_number}>{i.invoice_number} · {i.description || 'Client invoice'} · Due {money(Math.max(0, Number(i.amount) - Number(i.paid)))}</option>)}</select>
     </Field>
-    {clientId && !loadingStatement && !invoices.length && <div className="account-callout"><b>No outstanding invoice found</b><span>Create an invoice for this client before recording a payment. This keeps the payment ledger linked to the correct invoice.</span><button className="secondary small-btn" onClick={() => setModal?.({ type: 'invoice', clientId, onCreated: () => setModal?.({ type: 'clientPayment', clientId, token, notify }) })}>Create invoice</button></div>}
+    {clientId && !loadingStatement && !invoices.length && <div className="account-callout"><b>No outstanding invoice found</b><span>Create the invoice from the Clients module first. Then return here to record the payment against that invoice.</span></div>}
     {inv && <div className="account-callout">
       <span>Invoice outstanding</span>
       <strong>{money(cents(Number(inv.amount) - Number(inv.paid)))}</strong>
