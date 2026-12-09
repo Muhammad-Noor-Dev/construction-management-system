@@ -4,7 +4,7 @@ import { api, unwrap, nice } from '../lib/api';
 import { hasPermission } from '../config/modules';
 import { cents, money, pct, normalizeCnicInput, isValidPakistaniCnic, isValidPakistaniPhone, today, Field, Modal, Stat, Progress, Card, ViewToggle, WorkspaceHeader, useRows, Section, FormButton } from '../components/WorkspaceUI';
 import { useModuleState } from '../components/WorkspaceUI';
-import { UserAccountForm } from './AdminForms';
+import { UserAccountForm, SystemSettingForm } from './AdminForms';
 export function GenericHome({ token, user, title, icon: Icon, endpoint, setModal, notify, onNavigate }) {
   const { rows, loading, error, reload } = useRows(endpoint, token);
   const supervisorAssignments = useRows('/supervisor-site-assignments', token);
@@ -120,28 +120,6 @@ export function SettingsHome({ token, user, search, setModal, notify }) {
     {state.error && <div className="error">Could not load system settings: {state.error}</div>}
     {state.loading ? <div className="loading">Loading system settings…</div> : filtered.length ? <div className="biz-grid">{filtered.map(row => <Card key={row.id} icon={Settings} title={row.setting_key} subtitle={row.description || 'No description'} meta={[`Value: ${row.setting_value ?? ''}`, row.updated_by_name ? `Updated by: ${row.updated_by_name}` : 'Not yet attributed']} actions={<><button className="secondary small-btn" onClick={() => setModal({ type: 'systemSetting', setting: row, onSaved: state.reload })}>Edit</button><button className="secondary small-btn" onClick={async () => { if (!window.confirm('Delete this system setting?')) return; try { await api(`/system-settings/key/${encodeURIComponent(row.setting_key)}`, { method: 'DELETE', token }); await state.reload(); notify('System setting deleted.'); } catch (e) { notify(`Setting was not deleted: ${e.message}`); } }}>Delete</button></>} />)}</div> : <div className="inline-empty">No additional system settings have been configured.</div>}
   </div>;
-}
-
-export function SystemSettingForm({ modal, close, token, notify }) {
-  const existing = modal.setting || {};
-  const editing = Boolean(existing.id);
-  const [f, setF] = useState({ key: existing.setting_key || '', value: existing.setting_value ?? '', description: existing.description || '' });
-  const [saving, setSaving] = useState(false);
-  const save = async () => {
-    if (!f.key.trim() || !f.value.trim()) { notify('Enter both a setting key and value.'); return; }
-    setSaving(true);
-    try {
-      const body = { setting_key: f.key.trim(), setting_value: f.value, description: f.description.trim() || null };
-      await api(editing ? `/system-settings/key/${encodeURIComponent(existing.setting_key)}` : '/system-settings', { method: editing ? 'PUT' : 'POST', token, body });
-      await modal.onSaved?.(); close(); notify(editing ? 'System setting updated.' : 'System setting created.');
-    } catch (e) { notify(`System setting was not saved: ${e.message}`); }
-    finally { setSaving(false); }
-  };
-  return <Modal title={editing ? `Edit setting · ${existing.setting_key}` : 'Add system setting'} onClose={close} actions={<><FormButton onClick={close}>Cancel</FormButton><FormButton primary onClick={save}>{saving ? 'Saving…' : 'Save setting'}</FormButton></>}>
-    <Field label="Setting key"><input value={f.key} disabled={editing} onChange={e => setF({ ...f, key: e.target.value })} placeholder="e.g. company_name" /></Field>
-    <Field label="Setting value"><textarea value={f.value} onChange={e => setF({ ...f, value: e.target.value })} rows={3} /></Field>
-    <Field label="Description"><textarea value={f.description} onChange={e => setF({ ...f, description: e.target.value })} rows={2} /></Field>
-  </Modal>;
 }
 
 export function auditObject(value) {
