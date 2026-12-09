@@ -1,90 +1,21 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Eye, FileText, Pencil, Plus, RefreshCw, ShieldCheck, Trash2 } from 'lucide-react';
-import { api, nice } from '../lib/api';
-import { modules, hasPermission, roleLabel } from '../config/modules';
-import Modal from '../components/Modal';
-import Empty from '../components/Empty';
-export default function Attendance({ token, user, search = '' }) {
-  const module = modules.find(item => item.key === 'attendance');
-  const [rows, setRows] = useState([]), [loading, setLoading] = useState(true), [error, setError] = useState(''), [modal, setModal] = useState(null), [form, setForm] = useState({}), [saving, setSaving] = useState(false);
-  const canRead = hasPermission(user, module.key, 'read'), canWrite = !module.readOnly && hasPermission(user, module.key, 'write');
-  async function load() {
-    setLoading(true);
-    try {
-      const r = await api(module.base, { token });
-      const d = r?.data ?? r ?? [];
-      setRows(Array.isArray(d) ? d : (d?.rows || d?.items || d?.records || []));
-      setError('')
-    } catch (e) { setError(e.message) } finally { setLoading(false) }
-  }
-  useEffect(() => { load() }, [module.key, token]);
-  const filtered = useMemo(() => rows.filter(r => JSON.stringify(r).toLowerCase().includes(search.toLowerCase())), [rows, search]);
-  const cols = useMemo(() => {
-    if (!rows.length) return module.fields.slice(0, 6).map(x => x[0]);
-    const preferred = module.fields.map(x => x[0]).filter(k => rows.some(r => r[k] !== undefined));
-    const extra = Object.keys(rows[0]).filter(k => !preferred.includes(k) && !['password_hash'].includes(k));
-    return [...preferred, ...extra].slice(0, 7)
-  }, [rows, module.fields]);
-  function openCreate() {
-    setForm(Object.fromEntries(module.fields.map(f => [f[0], f[3]?.[0] || ''])));
-    setModal({ mode: 'create' })
-  }
-  function openEdit(row) {
-    setForm(Object.fromEntries(module.fields.map(f => [f[0], row[f[0]] ?? ''])));
-    setModal({ mode: 'edit', id: row.id })
-  }
-  async function save() {
-    setSaving(true);
-    try {
-      const payload = { ...form };
-      module.fields.forEach(([k, , type]) => { if (payload[k] === '') delete payload[k]; else if (type === 'number') payload[k] = Number(payload[k]); else if (type === 'checkbox') payload[k] = Boolean(payload[k]) });
-      await api(modal.mode === 'edit' ? `${module.base}/${modal.id}` : module.base, { method: modal.mode === 'edit' ? 'PUT' : 'POST', body: payload, token });
-      setModal(null);
-      await load()
-    } catch (e) { setError(e.message) } finally { setSaving(false) }
-  }
-  async function remove(id) {
-    if (!confirm('Delete this record?')) return;
-    try {
-      await api(`${module.base}/${id}`, { method: 'DELETE', token });
-      await load()
-    } catch (e) { setError(e.message) }
-  }
-  if (!canRead) return <div className="page">
-    <div className="access-denied">
-      <ShieldCheck size={42} />
-      <h2>Access restricted</h2>
-      <p>Your <b>{roleLabel(user)}</b> role does not have access to {module.label.toLowerCase()}.</p>
-    </div>
+import { CalendarDays, CheckCircle2, RefreshCw, Save } from 'lucide-react';
+import { api, unwrap } from '../lib/api';
+import { hasPermission } from '../config/modules';
+const rowsOf = r => { const d=unwrap(r); return Array.isArray(d)?d:(d?.rows||d?.items||d?.records||[]); };
+const today = () => { const d=new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
+export default function AttendanceWorkspace({token,user,notify}) {
+  const [employees,setEmployees]=useState([]),[sites,setSites]=useState([]),[assignments,setAssignments]=useState([]),[attendance,setAttendance]=useState([]),[siteId,setSiteId]=useState(''),[date,setDate]=useState(today()),[values,setValues]=useState({}),[loading,setLoading]=useState(true),[saving,setSaving]=useState(false),[error,setError]=useState('');
+  const canWrite=hasPermission(user,'attendance','write');
+  const canReadEmployees=hasPermission(user,'employees','read');
+  async function load(){setLoading(true);setError('');try{const results=await Promise.all([canReadEmployees?api('/employees',{token}):Promise.resolve(null),api('/sites',{token}),api('/employee-site-assignments',{token}),api('/attendance',{token})]);const assignmentRows=rowsOf(results[2]);setSites(rowsOf(results[1]));setAssignments(assignmentRows);setEmployees(canReadEmployees?rowsOf(results[0]).filter(e=>e.is_active!==false):[...new Map(assignmentRows.map(a=>[Number(a.employee_id),{id:Number(a.employee_id),full_name:a.employee_name,is_active:true}])).values()]);setAttendance(rowsOf(results[3]));}catch(e){setError(e.message)}finally{setLoading(false)}}
+  useEffect(()=>{load()},[token]);
+  const siteAttendance=useMemo(()=>attendance.filter(a=>String(a.attendance_date||a.attendanceDate||'').slice(0,10)===date && (!siteId||Number(a.site_id??a.siteId)===Number(siteId))),[attendance,date,siteId]);
+  const siteEmployees=useMemo(()=>{if(!siteId)return[];const assigned=assignments.filter(a=>Number(a.site_id??a.siteId)===Number(siteId)&&(!a.start_date||String(a.start_date).slice(0,10)<=date)&&(!a.end_date||String(a.end_date).slice(0,10)>=date)).map(a=>Number(a.employee_id??a.employeeId));return employees.filter(e=>assigned.includes(Number(e.id)));},[employees,assignments,siteId,date]);
+  useEffect(()=>{const next={};siteEmployees.forEach(e=>{const row=attendance.find(a=>Number(a.employee_id??a.employeeId)===Number(e.id)&&String(a.attendance_date??a.attendanceDate??'').slice(0,10)===date);next[e.id]=row?.status||''});setValues(next)},[siteEmployees,date,attendance]);
+  async function save(){if(!canWrite){setError('Your role can view attendance but cannot record it.');return}if(!siteId){setError('Select a site first.');return}const unmarked=siteEmployees.filter(e=>!attendance.some(a=>Number(a.employee_id??a.employeeId)===Number(e.id)&&String(a.attendance_date??a.attendanceDate??'').slice(0,10)===date));if(unmarked.some(e=>!values[e.id])){setError('Choose Present or Absent for every employee without an existing record.');return;}if(!siteEmployees.length){setError('No active employees are assigned to this site. Open Assignments and assign employees before recording attendance.');return}setSaving(true);setError('');let saved=0;const failures=[];try{for(const e of unmarked){const body={employeeId:Number(e.id),siteId:Number(siteId),attendanceDate:date,status:values[e.id]};try{await api('/attendance',{method:'POST',token,body});saved++}catch(err){failures.push(`${e.full_name||e.fullName||e.name}: ${err.message}`)}}await load();if(failures.length)setError(`Saved ${saved} of ${unmarked.length} attendance records. Fix these errors: ${failures.join(' • ')}`);else notify?.(`Attendance saved for ${saved} employees on ${date}.`)}finally{setSaving(false)}}
+  return <div className="page biz-page"><div className="biz-head"><div><span className="eyebrow">WORKFORCE OPERATIONS</span><h2>Attendance</h2><p className="muted">Choose a site and date, then mark each assigned employee Present or Absent. Existing records are updated instead of duplicated.</p></div><button className="secondary" onClick={load}><RefreshCw size={15}/> Refresh</button></div>{error&&<div className="error" role="alert">{error}</div>}
+    <section className="panel attendance-controls"><label>Site<select value={siteId} onChange={e=>setSiteId(e.target.value)}><option value="">Select a site…</option>{sites.map(s=><option key={s.id} value={s.id}>{s.name}{s.project_name?` — ${s.project_name}`:''}</option>)}</select></label><label>Date<input type="date" value={date} onChange={e=>{const v=e.target.value;if(v<today()&&!window.confirm(`You selected ${v}, a past date. Continue?`))return;setDate(v)}}/></label><div className="attendance-date-hint"><CalendarDays size={16}/> {date===today()?'Recording today’s attendance':`Recording attendance for ${date}`}</div></section>
+    <section className="panel"><div className="panel-head"><div><span className="eyebrow">DAILY ROSTER</span><h3>Assigned employees</h3></div><span className="count-pill">{siteEmployees.length} employees</span></div>{loading?<div className="loading">Loading employees and attendance…</div>:!siteId?<div className="dashboard-empty">Select a site to see its assigned workforce.</div>:!siteEmployees.length?<div className="dashboard-empty">No employees are assigned to this site yet. Assign employees first, then return here.</div>:<div className="attendance-roster">{siteEmployees.map(e=>{const existing=attendance.find(a=>Number(a.employee_id??a.employeeId)===Number(e.id)&&String(a.attendance_date??a.attendanceDate??'').slice(0,10)===date);return <div className={`attendance-person ${existing?'attendance-person-recorded':''}`} key={e.id}><div className="attendance-person-avatar">{(e.full_name||e.fullName||e.name||'E').slice(0,1)}</div><div className="attendance-person-info"><b>{e.full_name||e.fullName||e.name}</b><span>{e.position||e.designation||'Employee'} {existing?'· Already recorded':''}</span></div>{existing ? <div className={`attendance-recorded-status ${String(existing.status).toLowerCase()==='present'?'is-present':'is-absent'}`}>Recorded: {existing.status}</div> : <div className="attendance-choice"><button className={values[e.id]==='Present'?'attendance-present active':'attendance-present'} onClick={()=>setValues(v=>({...v,[e.id]:'Present'}))} disabled={!canWrite}><CheckCircle2 size={15}/> Present</button><button className={values[e.id]==='Absent'?'attendance-absent active':'attendance-absent'} onClick={()=>setValues(v=>({...v,[e.id]:'Absent'}))} disabled={!canWrite}>Absent</button></div>}</div>})}</div>}{canWrite&&siteId&&siteEmployees.length>0&&<div className="attendance-save"><span className="muted">{siteEmployees.filter(e=>attendance.some(a=>Number(a.employee_id??a.employeeId)===Number(e.id)&&String(a.attendance_date??a.attendanceDate??'').slice(0,10)===date)).length} already recorded · {siteEmployees.filter(e=>!attendance.some(a=>Number(a.employee_id??a.employeeId)===Number(e.id)&&String(a.attendance_date??a.attendanceDate??'').slice(0,10)===date)&&values[e.id]).length} ready to save</span><button className="primary" disabled={saving||loading||!siteEmployees.some(e=>!attendance.some(a=>Number(a.employee_id??a.employeeId)===Number(e.id)&&String(a.attendance_date??a.attendanceDate??'').slice(0,10)===date))} onClick={save}>{saving?'Saving attendance…':'Save attendance'} <Save size={16}/></button></div>}</section>
   </div>;
-  return <div className="page">
-    <div className="page-head">
-      <div>
-        <span className="eyebrow">{module.key.replaceAll('-', ' ').toUpperCase()}</span>
-        <h2>{module.label}</h2>
-        <p className="muted">Manage {module.label.toLowerCase()} connected to the CMS backend.</p>
-      </div>{canWrite && <button className="primary" onClick={openCreate}>
-        <Plus size={18} /> Add {module.label.replace(/s$/, '')}</button>}</div>{error && <div className="error">{error}</div>}<div className="panel table-panel">
-      <div className="table-tools">
-        <div className="result-count">{filtered.length} records</div>
-        <button className="secondary" onClick={load}>
-          <RefreshCw size={16} /> Refresh</button>
-      </div>{loading ? <div className="loading">Loading records…</div> : filtered.length ? <div className="table-wrap">
-        <table>
-          <thead>
-            <tr>{cols.map(c => <th key={c}>{c.replaceAll('_', ' ')}</th>)}{(canWrite || !module.readOnly) && <th>Actions</th>}</tr>
-          </thead>
-          <tbody>{filtered.map((r, i) => <tr key={r.id || i}>{cols.map(c => <td key={c}>{nice(r[c])}</td>)}{(canWrite || !module.readOnly) && <td>
-            <div className="row-actions">
-              <button className="icon-btn small">
-                <Eye size={15} />
-              </button>{canWrite && module.noEdit !== true && <button className="icon-btn small" onClick={() => openEdit(r)}>
-                <Pencil size={15} />
-              </button>}{canWrite && !module.noEdit && r.id && <button className="icon-btn small danger" onClick={() => remove(r.id)}>
-                <Trash2 size={15} />
-              </button>}</div>
-          </td>}</tr>)}</tbody>
-        </table>
-      </div> : <Empty icon={FileText} text="No records found. Add the first record to get started." />}</div>{modal && <Modal title={`${modal.mode === 'edit' ? 'Edit' : 'Add'} ${module.label}`} onClose={() => setModal(null)} onSave={save} saving={saving}>{module.fields.map(([key, label, type, opts]) => <label key={key} className={type === 'textarea' ? 'full-field' : ''}>{label}{type === 'textarea' ? <textarea value={form[key] ?? ''} onChange={e => setForm({ ...form, [key]: e.target.value })} rows="3" /> : type === 'select' ? <select value={form[key] ?? ''} onChange={e => setForm({ ...form, [key]: e.target.value })}>
-        <option value="">Select…</option>{opts.map(o => <option key={o}>{o}</option>)}</select> : type === 'checkbox' ? <input type="checkbox" checked={!!form[key]} onChange={e => setForm({ ...form, [key]: e.target.checked })} /> : <input type={type} value={form[key] ?? ''} onChange={e => setForm({ ...form, [key]: e.target.value })} />}</label>)}</Modal>}</div>
 }

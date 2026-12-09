@@ -3,15 +3,18 @@ import Login from './components/Login';
 import Sidebar from './components/Sidebar';
 import Topbar from './components/Topbar';
 import Dashboard from './pages/Dashboard';
-import AttendanceWorkspace from './pages/AttendanceWorkspace';
+import AttendanceWorkspace from './pages/Attendance';
 import ProjectsPage from './pages/Projects';
 import ClientsPage from './pages/Clients';
 import ContractorsPage from './pages/Contractors';
 import WorkforcePage from './pages/Employees';
 import InventoryPage from './pages/Items';
+import WarehousesPage from './pages/Warehouses';
 import RequestsPage from './pages/Issuances';
 import FinancePage from './pages/Transactions';
-import AdminPage from './pages/Settings';
+import UsersPage from './pages/Users';
+import SettingsPage from './pages/Settings';
+import AuditPage from './pages/Audit';
 import React from 'react';
 
 class WorkspaceErrorBoundary extends React.Component {
@@ -87,7 +90,7 @@ export default function App() {
   return <div className="app">
     <Sidebar active={active} setActive={k => go(k)} user={user} onLogout={logout} collapsed={collapsed} setCollapsed={setCollapsed} />
     <main className="main">
-      <Topbar title={title} token={token} onRefresh={() => window.location.reload()} search={search} setSearch={setSearch} onNavigate={k => go(k)} />{active === 'dashboard' ? <Dashboard token={token} user={user} setActive={go} /> : <WorkspaceErrorBoundary key={active}>{active === 'attendance' ? <AttendanceWorkspace token={token} user={user} /> : active === 'projects' ? <ProjectsPage root={active} routeIds={route.ids} routeStack={route.stack} token={token} user={user} search={search} onNavigate={go} /> : active === 'clients' ? <ClientsPage root={active} routeIds={route.ids} routeStack={route.stack} token={token} user={user} search={search} onNavigate={go} /> : active === 'contractors' ? <ContractorsPage root={active} routeIds={route.ids} routeStack={route.stack} token={token} user={user} search={search} onNavigate={go} /> : active === 'workforce' ? <WorkforcePage root={active} routeIds={route.ids} routeStack={route.stack} token={token} user={user} search={search} onNavigate={go} /> : ['inventory','warehouses'].includes(active) ? <InventoryPage root={active} routeIds={route.ids} routeStack={route.stack} token={token} user={user} search={search} onNavigate={go} /> : active === 'issuances' ? <RequestsPage root={active} routeIds={route.ids} routeStack={route.stack} token={token} user={user} search={search} onNavigate={go} /> : active === 'finance' ? <FinancePage root={active} routeIds={route.ids} routeStack={route.stack} token={token} user={user} search={search} onNavigate={go} /> : <AdminPage root={active} routeIds={route.ids} routeStack={route.stack} token={token} user={user} search={search} onNavigate={go} />}</WorkspaceErrorBoundary>}<footer>HR Builders CMS • Connected to <b>{import.meta.env.VITE_API_URL || 'http://localhost:5000/api'}</b>
+      <Topbar title={title} token={token} onRefresh={() => window.location.reload()} search={search} setSearch={setSearch} onNavigate={k => go(k)} />{active === 'dashboard' ? <Dashboard token={token} user={user} setActive={go} /> : <WorkspaceErrorBoundary key={active}>{active === 'attendance' ? <AttendanceWorkspace token={token} user={user} /> : active === 'projects' ? <ProjectsPage root={active} routeIds={route.ids} routeStack={route.stack} token={token} user={user} search={search} onNavigate={go} /> : active === 'clients' ? <ClientsPage root={active} routeIds={route.ids} routeStack={route.stack} token={token} user={user} search={search} onNavigate={go} /> : active === 'contractors' ? <ContractorsPage root={active} routeIds={route.ids} routeStack={route.stack} token={token} user={user} search={search} onNavigate={go} /> : active === 'workforce' ? <WorkforcePage root={active} routeIds={route.ids} routeStack={route.stack} token={token} user={user} search={search} onNavigate={go} /> : active === 'inventory' ? <InventoryPage root={active} routeIds={route.ids} routeStack={route.stack} token={token} user={user} search={search} onNavigate={go} /> : active === 'warehouses' ? <WarehousesPage root={active} routeIds={route.ids} routeStack={route.stack} token={token} user={user} search={search} onNavigate={go} /> : active === 'issuances' ? <RequestsPage root={active} routeIds={route.ids} routeStack={route.stack} token={token} user={user} search={search} onNavigate={go} /> : active === 'finance' ? <FinancePage root={active} routeIds={route.ids} routeStack={route.stack} token={token} user={user} search={search} onNavigate={go} /> : active === 'admin' ? <UsersPage root={active} routeIds={route.ids} routeStack={route.stack} token={token} user={user} search={search} onNavigate={go} /> : active === 'settings' ? <SettingsPage root={active} routeIds={route.ids} routeStack={route.stack} token={token} user={user} search={search} onNavigate={go} /> : <AuditPage root={active} routeIds={route.ids} routeStack={route.stack} token={token} user={user} search={search} onNavigate={go} />}</WorkspaceErrorBoundary>}<footer>HR Builders CMS • Connected to <b>{import.meta.env.VITE_API_URL || 'http://localhost:5000/api'}</b>
       </footer>
     </main>
   </div>

@@ -4,8 +4,8 @@ import { api, unwrap, nice } from '../lib/api';
 import { hasPermission } from '../config/modules';
 import { cents, money, pct, normalizeCnicInput, isValidPakistaniCnic, isValidPakistaniPhone, today, Field, Modal, Stat, Progress, Card, ViewToggle, WorkspaceHeader, useRows, Section } from '../components/WorkspaceUI';
 import { useModuleState } from '../components/WorkspaceUI';
-import { ContractorForm, RatingForm } from './ContractorsForms';
-import { ContractorAssignmentForm } from './ProjectsForms';
+import { ContractorForm, RatingForm, ContractorAssignmentForm } from './ContractorsForms';
+
 import { ContractorPaymentForm } from './FinanceForms';
 export function ContractorsHome({ token, user, search, open, setModal }) {
   const [viewMode, setViewMode] = useState('grid');

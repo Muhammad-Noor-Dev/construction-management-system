@@ -4,8 +4,8 @@ import { api, unwrap, nice } from '../lib/api';
 import { hasPermission } from '../config/modules';
 import { cents, money, pct, normalizeCnicInput, isValidPakistaniCnic, isValidPakistaniPhone, today, Field, Modal, Stat, Progress, Card, ViewToggle, WorkspaceHeader, useRows, Section } from '../components/WorkspaceUI';
 import { useModuleState } from '../components/WorkspaceUI';
-import { EmployeeForm } from './WorkforceForms';
-import { EmployeeAssignmentForm } from './ProjectsForms';
+import { EmployeeForm, EmployeeAssignmentForm } from './WorkforceForms';
+
 export function EmployeesHome({ token, user, search, open, setModal, notify }) {
   const [viewMode, setViewMode] = useState('grid');
   const { rows, loading, error, reload } = useRows('/employees', token);

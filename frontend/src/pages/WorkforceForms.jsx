@@ -77,3 +77,37 @@ export function EmployeeForm({ modal, close, token, notify, user }) {
     </div>}
   </Modal>
 }
+
+export function EmployeeAssignmentForm({ modal, close, token, notify }) {
+  const employees = (modal.employees || []).filter(employee => (employee.is_active ?? employee.isActive) !== false);
+  const [f, setF] = useState({ employeeId: '', siteId: modal.siteId || '', startDate: today(), endDate: '', dailyRateOverride: '' });
+  const save = async () => {
+    if (!f.employeeId || !f.siteId || !f.startDate) { notify('Select an employee, site, and start date.'); return; }
+    if (f.endDate && f.endDate < f.startDate) { notify('End date cannot be before the start date.'); return; }
+    if (f.startDate < today() && !window.confirm('The assignment start date is in the past. Are you sure you want to continue?')) return;
+    try {
+      await api('/employee-site-assignments', { method: 'POST', token, body: { ...f, employeeId: Number(f.employeeId), siteId: Number(f.siteId), endDate: f.endDate || null, dailyRateOverride: f.dailyRateOverride ? Number(f.dailyRateOverride) : null } });
+      await modal.reload?.();
+      close();
+      notify('Employee assigned to site.')
+    } catch (e) { notify(e.message) }
+  };
+  return <Modal title="Assign employee to site" onClose={close} actions={<>
+    <FormButton onClick={close}>Cancel</FormButton>
+    <FormButton primary onClick={save}>Assign employee</FormButton>
+  </>}>
+    <Field label="Employee">
+      <select value={f.employeeId} onChange={e => setF({ ...f, employeeId: e.target.value })}>
+        <option value="">Select employee</option>{employees.map(e => <option key={e.id} value={e.id}>{e.full_name || e.fullName} • {e.job_title || e.jobTitle || 'Employee'}</option>)}</select>
+    </Field>
+    <Field label="Start date">
+      <input type="date" value={f.startDate} onChange={e => { const v=e.target.value; if (v && v < today() && !window.confirm('This date is in the past. Are you sure you want to continue?')) return; setF({ ...f, startDate: v }); }} />
+    </Field>
+    <Field label="End date">
+      <input type="date" min={f.startDate || undefined} value={f.endDate} onChange={e => { const v=e.target.value; if (v && v < f.startDate) { notify('End date cannot be before the start date.'); return; } if (v && v < today() && !window.confirm('This date is in the past. Are you sure you want to continue?')) return; setF({ ...f, endDate: v }); }} />
+    </Field>
+    <Field label="Daily rate override (optional)">
+      <input type="number" min="0.01" step="0.01" value={f.dailyRateOverride} onChange={e => setF({ ...f, dailyRateOverride: e.target.value })} />
+    </Field>
+  </Modal>
+}

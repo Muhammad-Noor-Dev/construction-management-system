@@ -4,7 +4,9 @@ import { api, unwrap, nice } from '../lib/api';
 import { hasPermission } from '../config/modules';
 import { cents, money, pct, normalizeCnicInput, isValidPakistaniCnic, isValidPakistaniPhone, today, Field, Modal, Stat, Progress, Card, ViewToggle, WorkspaceHeader, useRows, Section } from '../components/WorkspaceUI';
 import { useModuleState } from '../components/WorkspaceUI';
-import { SiteMaterialForm, SiteForm, ContractorAssignmentForm, EmployeeAssignmentForm, CostForm, CompletionForm } from './ProjectsForms';
+import { SiteMaterialForm, SiteForm, CostForm, CompletionForm } from './ProjectsForms';
+import { ContractorAssignmentForm } from './ContractorsForms';
+import { EmployeeAssignmentForm } from './WorkforceForms';
 import { ClientPaymentForm } from './FinanceForms';
 import { MaterialRequestForm } from './RequestsForms';
 export function ProjectsHome({ token, user, search, open, setModal, notify }) {
